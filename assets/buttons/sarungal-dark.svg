@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 44" width="160" height="44" role="img" aria-label="Try Sarungal ↗" font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 44" width="140" height="44" role="img" aria-label="Try Sarungal" font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
 <style>text{font-kerning:normal}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
-<rect x=".5" y=".5" width="159" height="43" rx="21.5" fill="#2c2c2e" stroke="#38383d"/><text x="80.0" y="28.0" font-size="15" font-weight="600" fill="#2997ff" text-anchor="middle" letter-spacing="-0.15" >Try Sarungal ↗</text>
+<defs></defs>
+<text x="20.4" y="28.0" font-size="15" font-weight="500" fill="#c77dff" text-anchor="start" letter-spacing="0.00" >Try Sarungal</text><path d="M113.7 18.5l4.5 4.5-4.5 4.5" fill="none" stroke="#c77dff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

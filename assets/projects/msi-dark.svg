@@ -1,65 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 556" width="412" height="556" role="img" aria-label="Reading the slide: predicting microsatellite instability from H&amp;E pathology slides with attention-based multiple-instance learning. 0.998 AUROC on a synthetic benchmark versus 0.64 for mean pooling; real-slide experiments in progress." font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
-<style>text{font-kerning:normal}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
-<rect width="412" height="540" rx="28" fill="#161618"/>
-<text x="36.0" y="56.0" font-size="13" font-weight="600" fill="#2997ff" text-anchor="start" letter-spacing="0.20" >RESEARCH  ·  IN PROGRESS</text>
-<text x="36.0" y="98.0" font-size="30" font-weight="700" fill="#f5f5f7" text-anchor="start" letter-spacing="-0.66" >Reading the slide</text>
-<text x="36.0" y="130.0" font-size="15" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.15" >Predicting a cancer immunotherapy marker</text>
-<text x="36.0" y="150.7" font-size="15" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.15" >straight from routine pathology slides,</text>
-<text x="36.0" y="171.4" font-size="15" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.15" >with attention that shows where the model</text>
-<text x="36.0" y="192.1" font-size="15" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.15" >looked.</text>
-<rect x="54.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="85.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="116.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="147.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="178.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="209.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="240.0" y="218.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.32"/>
-<rect x="271.0" y="218.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.33"/>
-<rect x="302.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="333.0" y="218.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="85.0" y="249.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="147.0" y="249.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="178.0" y="249.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="240.0" y="249.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.63"/>
-<rect x="271.0" y="249.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.67"/>
-<rect x="302.0" y="249.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.44"/>
-<rect x="333.0" y="249.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="54.0" y="280.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="116.0" y="280.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.28"/>
-<rect x="178.0" y="280.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="209.0" y="280.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.53"/>
-<rect x="271.0" y="280.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.95"/>
-<rect x="302.0" y="280.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.60"/>
-<rect x="333.0" y="280.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.29"/>
-<rect x="54.0" y="311.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="85.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.36"/>
-<rect x="116.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.51"/>
-<rect x="147.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.49"/>
-<rect x="178.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.32"/>
-<rect x="209.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.46"/>
-<rect x="240.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.77"/>
-<rect x="271.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.81"/>
-<rect x="302.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.53"/>
-<rect x="333.0" y="311.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.27"/>
-<rect x="54.0" y="342.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="85.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.45"/>
-<rect x="116.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.67"/>
-<rect x="178.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.40"/>
-<rect x="209.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.29"/>
-<rect x="240.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.43"/>
-<rect x="271.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.44"/>
-<rect x="302.0" y="342.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.32"/>
-<rect x="333.0" y="342.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="85.0" y="373.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.38"/>
-<rect x="116.0" y="373.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.56"/>
-<rect x="147.0" y="373.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.53"/>
-<rect x="178.0" y="373.0" width="25" height="25" rx="7" fill="#2997ff" fill-opacity="0.34"/>
-<rect x="209.0" y="373.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="271.0" y="373.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="302.0" y="373.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<rect x="333.0" y="373.0" width="25" height="25" rx="7" fill="#38383d" fill-opacity="0.7"/>
-<text x="36.0" y="438.0" font-size="28" font-weight="700" fill="#2997ff" text-anchor="start" letter-spacing="-0.62" >0.998 AUROC</text>
-<text x="36.0" y="462.0" font-size="13" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.13" >attention MIL on a synthetic benchmark, vs. 0.64</text>
-<text x="36.0" y="479.6" font-size="13" font-weight="400" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.13" >for mean pooling</text>
-<text x="36.0" y="518.0" font-size="12" font-weight="500" fill="#a1a1a6" text-anchor="start" letter-spacing="-0.12" >PyTorch  ·  foundation-model encoders  ·  TCGA</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 576" width="412" height="576" role="img" aria-label="Reading the slide: predicting microsatellite instability from pathology slides with attention-based multiple-instance learning. 0.998 AUROC on a synthetic benchmark versus 0.64 for mean pooling; real-slide experiments in progress." font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
+<style>text{font-kerning:normal}.breathe{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.55}}.draw{stroke-dasharray:1;animation:draw 1.8s .3s cubic-bezier(.65,0,.35,1) both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.late{animation:in .8s ease-out both}@keyframes in{from{opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<defs><clipPath id="clip"><rect width="412" height="560" rx="28"/></clipPath><radialGradient id="spot" cx="0.8" cy="0.45" r="0.85"><stop offset="0" stop-color="#bf5af2" stop-opacity=".34"/><stop offset=".45" stop-color="#bf5af2" stop-opacity=".07"/><stop offset="1" stop-color="#bf5af2" stop-opacity="0"/></radialGradient><radialGradient id="fade" cx="0.8" cy="0.45" r="0.9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="fm"><rect width="412" height="560" fill="url(#fade)"/></mask><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff" fill-opacity=".09"/></pattern><linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="ti" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e3e8"/><stop offset="1" stop-color="#8e8e93"/></linearGradient><linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-240 0;360 0;360 0" keyTimes="0;.35;1" dur="7s" begin="1.2s" repeatCount="indefinite"/></linearGradient></defs>
+<g clip-path="url(#clip)"><rect width="412" height="560" fill="#000000"/><rect width="412" height="560" fill="url(#dots)" mask="url(#fm)"/><rect class="breathe" width="412" height="560" fill="url(#spot)"/><rect x="28" y="0" width="356" height="1" fill="url(#edge)"/></g><rect x=".5" y=".5" width="411" height="559" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".1"/>
+<text x="34.0" y="60.0" font-size="13" font-weight="600" fill="#bf5af2" text-anchor="start" letter-spacing="0.00" >Research  ·  in progress</text>
+<text x="34.0" y="104.0" font-size="32" font-weight="700" fill="url(#ti)" text-anchor="start" letter-spacing="-0.80" >Reading the slide</text><text x="34.0" y="104.0" font-size="32" font-weight="700" fill="url(#sh)" text-anchor="start" letter-spacing="-0.80" >Reading the slide</text>
+<text x="34.0" y="138.0" font-size="15" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.07" >Predicting a cancer immunotherapy marker</text>
+<text x="34.0" y="159.0" font-size="15" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.07" >straight from routine pathology slides, with</text>
+<text x="34.0" y="180.0" font-size="15" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.07" >attention that shows where the model looked.</text>
+<rect x="47.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="83.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="119.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="155.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="191.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="227.0" y="222.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.19"><animate attributeName="fill-opacity" values="0.19;0.37;0.19" dur="4.2s" begin="1.46s" repeatCount="indefinite"/></rect>
+<rect x="263.0" y="222.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.21"><animate attributeName="fill-opacity" values="0.21;0.41;0.21" dur="4.2s" begin="1.42s" repeatCount="indefinite"/></rect>
+<rect x="299.0" y="222.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.18"><animate attributeName="fill-opacity" values="0.18;0.33;0.18" dur="4.2s" begin="1.62s" repeatCount="indefinite"/></rect>
+<rect x="335.0" y="222.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="47.0" y="258.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="119.0" y="258.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="191.0" y="258.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.21"><animate attributeName="fill-opacity" values="0.21;0.39;0.21" dur="4.2s" begin="1.41s" repeatCount="indefinite"/></rect>
+<rect x="227.0" y="258.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.32"><animate attributeName="fill-opacity" values="0.32;0.66;0.32" dur="4.2s" begin="0.91s" repeatCount="indefinite"/></rect>
+<rect x="299.0" y="258.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.28"><animate attributeName="fill-opacity" values="0.28;0.55;0.28" dur="4.2s" begin="1.21s" repeatCount="indefinite"/></rect>
+<rect x="335.0" y="258.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.17"><animate attributeName="fill-opacity" values="0.17;0.31;0.17" dur="4.2s" begin="1.73s" repeatCount="indefinite"/></rect>
+<rect x="47.0" y="294.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="83.0" y="294.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.17"><animate attributeName="fill-opacity" values="0.17;0.32;0.17" dur="4.2s" begin="1.48s" repeatCount="indefinite"/></rect>
+<rect x="119.0" y="294.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.18"><animate attributeName="fill-opacity" values="0.18;0.35;0.18" dur="4.2s" begin="1.47s" repeatCount="indefinite"/></rect>
+<rect x="191.0" y="294.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.24"><animate attributeName="fill-opacity" values="0.24;0.47;0.24" dur="4.2s" begin="1.30s" repeatCount="indefinite"/></rect>
+<rect x="263.0" y="294.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.47"><animate attributeName="fill-opacity" values="0.47;0.99;0.47" dur="4.2s" begin="0.34s" repeatCount="indefinite"/></rect>
+<rect x="299.0" y="294.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.34"><animate attributeName="fill-opacity" values="0.34;0.70;0.34" dur="4.2s" begin="0.97s" repeatCount="indefinite"/></rect>
+<rect x="47.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.18"><animate attributeName="fill-opacity" values="0.18;0.34;0.18" dur="4.2s" begin="1.45s" repeatCount="indefinite"/></rect>
+<rect x="83.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.26"><animate attributeName="fill-opacity" values="0.26;0.52;0.26" dur="4.2s" begin="1.11s" repeatCount="indefinite"/></rect>
+<rect x="119.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.29"><animate attributeName="fill-opacity" values="0.29;0.60;0.29" dur="4.2s" begin="1.01s" repeatCount="indefinite"/></rect>
+<rect x="155.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.23"><animate attributeName="fill-opacity" values="0.23;0.45;0.23" dur="4.2s" begin="1.34s" repeatCount="indefinite"/></rect>
+<rect x="191.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.21"><animate attributeName="fill-opacity" values="0.21;0.39;0.21" dur="4.2s" begin="1.49s" repeatCount="indefinite"/></rect>
+<rect x="227.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.32"><animate attributeName="fill-opacity" values="0.32;0.66;0.32" dur="4.2s" begin="0.99s" repeatCount="indefinite"/></rect>
+<rect x="263.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.37"><animate attributeName="fill-opacity" values="0.37;0.77;0.37" dur="4.2s" begin="0.83s" repeatCount="indefinite"/></rect>
+<rect x="299.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.28"><animate attributeName="fill-opacity" values="0.28;0.55;0.28" dur="4.2s" begin="1.29s" repeatCount="indefinite"/></rect>
+<rect x="335.0" y="330.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.17"><animate attributeName="fill-opacity" values="0.17;0.31;0.17" dur="4.2s" begin="1.81s" repeatCount="indefinite"/></rect>
+<rect x="47.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.20"><animate attributeName="fill-opacity" values="0.20;0.39;0.20" dur="4.2s" begin="1.38s" repeatCount="indefinite"/></rect>
+<rect x="83.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.32"><animate attributeName="fill-opacity" values="0.32;0.65;0.32" dur="4.2s" begin="0.90s" repeatCount="indefinite"/></rect>
+<rect x="119.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.36"><animate attributeName="fill-opacity" values="0.36;0.75;0.36" dur="4.2s" begin="0.73s" repeatCount="indefinite"/></rect>
+<rect x="155.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.27"><animate attributeName="fill-opacity" values="0.27;0.55;0.27" dur="4.2s" begin="1.19s" repeatCount="indefinite"/></rect>
+<rect x="191.0" y="366.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="227.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.19"><animate attributeName="fill-opacity" values="0.19;0.37;0.19" dur="4.2s" begin="1.62s" repeatCount="indefinite"/></rect>
+<rect x="263.0" y="366.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.21"><animate attributeName="fill-opacity" values="0.21;0.41;0.21" dur="4.2s" begin="1.58s" repeatCount="indefinite"/></rect>
+<rect x="335.0" y="366.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="47.0" y="402.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.18"><animate attributeName="fill-opacity" values="0.18;0.34;0.18" dur="4.2s" begin="1.53s" repeatCount="indefinite"/></rect>
+<rect x="83.0" y="402.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.26"><animate attributeName="fill-opacity" values="0.26;0.52;0.26" dur="4.2s" begin="1.19s" repeatCount="indefinite"/></rect>
+<rect x="119.0" y="402.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.29"><animate attributeName="fill-opacity" values="0.29;0.60;0.29" dur="4.2s" begin="1.09s" repeatCount="indefinite"/></rect>
+<rect x="155.0" y="402.0" width="30" height="30" rx="8" fill="#bf5af2" fill-opacity="0.23"><animate attributeName="fill-opacity" values="0.23;0.45;0.23" dur="4.2s" begin="1.42s" repeatCount="indefinite"/></rect>
+<rect x="191.0" y="402.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="263.0" y="402.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="299.0" y="402.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<rect x="335.0" y="402.0" width="30" height="30" rx="8" fill="#fff" fill-opacity=".07"/>
+<text x="34.0" y="466.0" font-size="34" font-weight="700" fill="#bf5af2" text-anchor="start" letter-spacing="-0.85" >0.998</text><text x="34.0" y="490.0" font-size="13" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.07" >AUROC with attention MIL on a synthetic benchmark, vs.</text>
+<text x="34.0" y="507.6" font-size="13" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.07" >0.64 for mean pooling</text>
+<text x="34.0" y="536.0" font-size="12" font-weight="500" fill="#86868b" text-anchor="start" letter-spacing="0.00" >PyTorch  ·  Foundation-model encoders  ·  TCGA</text>
 </svg>

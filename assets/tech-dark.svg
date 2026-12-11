@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 606" width="840" height="606" role="img" aria-label="Core technologies. Languages: Python, TypeScript, JavaScript, Java, SQL. Machine learning: PyTorch, scikit-learn, NumPy, pandas. Methods: Forecasting, Calibration, Multiple-instance learning, Walk-forward validation. Data: pdfplumber, PyMuPDF. Web &amp; backend: Next.js, NestJS, PostgreSQL, PWAs. Hardware &amp; cloud: ESP32, MQTT, AWS, visionOS, Git" font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
+<style>text{font-kerning:normal}.breathe{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.55}}.draw{stroke-dasharray:1;animation:draw 1.8s .3s cubic-bezier(.65,0,.35,1) both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}.late{animation:in .8s ease-out both}@keyframes in{from{opacity:0}}@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<defs><clipPath id="clip"><rect width="840" height="590" rx="28"/></clipPath><radialGradient id="spot" cx="0.95" cy="0.0" r="0.85"><stop offset="0" stop-color="#bf5af2" stop-opacity=".34"/><stop offset=".45" stop-color="#bf5af2" stop-opacity=".07"/><stop offset="1" stop-color="#bf5af2" stop-opacity="0"/></radialGradient><radialGradient id="fade" cx="0.95" cy="0.0" r="0.9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient><mask id="fm"><rect width="840" height="590" fill="url(#fade)"/></mask><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff" fill-opacity=".09"/></pattern><linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="ti" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e3e8"/><stop offset="1" stop-color="#8e8e93"/></linearGradient><linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-240 0;480 0;480 0" keyTimes="0;.35;1" dur="7s" begin="1.2s" repeatCount="indefinite"/></linearGradient></defs>
+<g clip-path="url(#clip)"><rect width="840" height="590" fill="#000000"/><rect width="840" height="590" fill="url(#dots)" mask="url(#fm)"/><rect class="breathe" width="840" height="590" fill="url(#spot)"/><rect x="28" y="0" width="784" height="1" fill="url(#edge)"/></g><rect x=".5" y=".5" width="839" height="589" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".1"/>
+<text x="48.0" y="78.0" font-size="36" font-weight="700" fill="url(#ti)" text-anchor="start" letter-spacing="-0.90" >Core technologies.</text><text x="48.0" y="78.0" font-size="36" font-weight="700" fill="url(#sh)" text-anchor="start" letter-spacing="-0.90" >Core technologies.</text>
+<text x="48.0" y="108.0" font-size="16" font-weight="400" fill="#86868b" text-anchor="start" letter-spacing="-0.08" >The tools behind the work.</text>
+<text x="48.0" y="172.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Languages</text>
+<rect x="236.0" y="150" width="76.2" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="172.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Python</text>
+<rect x="320.2" y="150" width="101.6" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="336.2" y="172.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >TypeScript</text>
+<rect x="429.8" y="150" width="101.6" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="445.8" y="172.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >JavaScript</text>
+<rect x="539.4" y="150" width="64.3" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="555.4" y="172.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Java</text>
+<rect x="611.7" y="150" width="59.7" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="627.7" y="172.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >SQL</text>
+<line x1="48" x2="792" y1="199" y2="199" stroke="#fff" stroke-opacity=".08"/>
+<text x="48.0" y="236.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Machine learning</text>
+<rect x="236.0" y="214" width="85.5" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="236.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >PyTorch</text>
+<rect x="329.5" y="214" width="103.4" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="345.5" y="236.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >scikit-learn</text>
+<rect x="440.9" y="214" width="77.6" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="456.9" y="236.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >NumPy</text>
+<rect x="526.5" y="214" width="78.2" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="542.5" y="236.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >pandas</text>
+<line x1="48" x2="792" y1="263" y2="263" stroke="#fff" stroke-opacity=".08"/>
+<text x="48.0" y="300.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Methods</text>
+<rect x="236.0" y="278" width="107.7" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="300.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Forecasting</text>
+<rect x="351.7" y="278" width="100.7" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="367.7" y="300.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Calibration</text>
+<rect x="460.5" y="278" width="197.8" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="476.5" y="300.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Multiple-instance learning</text>
+<rect x="236.0" y="322" width="182.2" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="344.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Walk-forward validation</text>
+<line x1="48" x2="792" y1="371" y2="371" stroke="#fff" stroke-opacity=".08"/>
+<text x="48.0" y="408.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Data</text>
+<rect x="236.0" y="386" width="102.6" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="408.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >pdfplumber</text>
+<rect x="346.6" y="386" width="96.1" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="362.6" y="408.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >PyMuPDF</text>
+<line x1="48" x2="792" y1="435" y2="435" stroke="#fff" stroke-opacity=".08"/>
+<text x="48.0" y="472.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Web &amp; backend</text>
+<rect x="236.0" y="450" width="76.9" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="472.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Next.js</text>
+<rect x="320.9" y="450" width="79.3" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="336.9" y="472.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >NestJS</text>
+<rect x="408.3" y="450" width="108.2" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="424.3" y="472.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >PostgreSQL</text>
+<rect x="524.4" y="450" width="69.9" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="540.4" y="472.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >PWAs</text>
+<line x1="48" x2="792" y1="499" y2="499" stroke="#fff" stroke-opacity=".08"/>
+<text x="48.0" y="536.0" font-size="15" font-weight="600" fill="#f5f5f7" text-anchor="start" letter-spacing="0.00" >Hardware &amp; cloud</text>
+<rect x="236.0" y="514" width="75.1" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="252.0" y="536.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >ESP32</text>
+<rect x="319.1" y="514" width="71.5" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="335.1" y="536.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >MQTT</text>
+<rect x="398.6" y="514" width="62.2" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="414.6" y="536.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >AWS</text>
+<rect x="468.8" y="514" width="89.7" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="484.8" y="536.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >visionOS</text>
+<rect x="566.5" y="514" width="49.6" height="34" rx="17.0" fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>
+<text x="582.5" y="536.0" font-size="14" font-weight="500" fill="#d1d1d6" text-anchor="start" letter-spacing="0.00" >Git</text>
+</svg>
