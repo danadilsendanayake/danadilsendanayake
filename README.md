@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Hey, I'm Dananji Sendanayake. I ask computers difficult questions. I'm exploring how machines learn to answer them. A 19-year-old Computer Science undergraduate based in Colombo, focused on machine learning, intelligent systems and applied AI research. Questions I'm answering right now: which university course can I actually get into (Sarungal, live); can a routine slide show how a cancer will respond to treatment (MSI from pathology, in progress); why did this tire fail (Tyode, pilot planned).">
+  <img src="assets/hero-light.svg" width="100%" alt="Dananji Sendanayake. 2nd year Computer Science undergraduate, Colombo, Sri Lanka. I like models that hold up in the real world. Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to. Right now: Sarungal, will this forecast still hold next year? University admission odds, tested on years it never saw (live). MSI from pathology, can a model learn from a whole slide with just one label? Multiple-instance learning on whole-slide images, with no pixel annotations (learning project). Tyode, what do a factory's sensors know about a failed tire? Designed to trace machine and sensor data to every tire (pilot planned).">
 </picture>
 
 <p align="center">
@@ -21,5 +21,5 @@
 
 <a href="mailto:dananjisendanayake@gmail.com"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg">
-  <img src="assets/footer-light.svg" width="100%" alt="Your turn. Ask me a difficult question. A product, a research idea, or a problem worth losing sleep over. Get in touch by email.">
+  <img src="assets/footer-light.svg" width="100%" alt="Let's talk. Messy data, noisy sensors, or a model that breaks in the wild. I'm always up for that conversation. Email dananjisendanayake@gmail.com.">
 </picture></a>

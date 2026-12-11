@@ -118,7 +118,7 @@ def use(theme: str) -> None:
 use("light")
 
 PAGE = {  # things that sit directly on GitHub's page, outside a card
-    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6d28d9", primary="#7c3aed", primary_text="#ffffff"),
+    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6d28d9", primary="#c4b5fd", primary_text="#140d24"),
     "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#c4b5fd", primary="#c4b5fd", primary_text="#140d24"),
 }
 
@@ -260,14 +260,21 @@ def stat(x, y, big, small, width, accent=False, size=38) -> str:
 # one at a time, and the work that is answering each. Siri-style: the question reveals inside a
 # glowing bubble, the answer rises in under it, carousel dots keep count.
 QUESTIONS = [  # (what I'm doing, the question, the project answering it, one line on how, status, status colour key)
-    ("Building", "Which university course can I actually get into?",
-     "Sarungal", "Forecasts every course and district, with honest odds.", "Live", "LIVE"),
-    ("Researching", "Can a routine slide show how a cancer will respond to treatment?",
-     "MSI from pathology", "Attention-based learning on whole-slide images.", "In progress", "ACC"),
-    ("Leading", "Why did this tire fail, and where did it go wrong?",
-     "Tyode", "Traceability and root-cause AI for tire plants.", "Pilot planned", "ACC"),
+    ("Building", "Will this forecast still hold next year?",
+     "Sarungal", "University admission odds, tested on years it never saw.", "Live", "LIVE"),
+    ("Learning", "Can a model learn from a whole slide with just one label?",
+     "MSI from pathology", "Multiple-instance learning on whole-slide images, with no pixel annotations.",
+     "Learning project", "ACC"),
+    ("Leading", "What do a factory's sensors know about a failed tire?",
+     "Tyode", "Designed to trace machine and sensor data to every tire.", "Pilot planned", "ACC"),
 ]
 CYCLE = 18  # seconds for all three questions: six each, time to read
+
+
+HERO_LINE = "Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to."
+
+
+ROLE, PLACE = "2nd year Computer Science undergraduate", "Colombo, Sri Lanka"
 
 
 def hero() -> str:
@@ -283,12 +290,10 @@ def hero() -> str:
              f'<stop offset="0" stop-color="{ring[0]}"/><stop offset=".5" stop-color="{ring[1]}"/><stop offset="1" stop-color="{ring[2]}"/>'
              f'<animateTransform attributeName="gradientTransform" type="rotate" from="0 {cxr} {cyr}" to="360 {cxr} {cyr}" '
              f'dur="6s" repeatCount="indefinite"/></linearGradient>'
-             f'<linearGradient id="edge" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/>'
-             f'<stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>')
+             )
     bubble_fill = T["bubble"]
     panel = [
-        f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="22" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.2"/>',
-        f'<path d="M{gx + 22} {gy + .8}h{gw - 44}" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>',
+        f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="22" fill="url(#glass)"/>',
         text(gx + 20, gy + 38, "Right now", 15, TXT, 700, ls=-0.1),
         text(gx + gw - 34, gy + 38, "live", 12, SUB, 500, "end", ls=0),
         f'<circle cx="{gx + gw - 24}" cy="{gy + 34}" r="4" fill="{LIVE}"><animate attributeName="opacity" '
@@ -302,8 +307,10 @@ def hero() -> str:
         qtext = "".join(text(bx + 16, by + 52 + j * 20, ln, 15, TXT, 600, ls=-0.15) for j, ln in enumerate(lines))
         status_col = LIVE if key == "LIVE" else T["rows"][i]
         ay = by + bh + 40
+        how_lines = wrap(how, 12.5, bw - 4)
         how_svg = "".join(text(bx + 2, ay + 22 + j * 17, ln, 12.5, SUB, 400, ls=0)
-                          for j, ln in enumerate(wrap(how, 12.5, bw - 4)))
+                          for j, ln in enumerate(how_lines))
+        sy = ay + 58 + (len(how_lines) - 2) * 17
         panel.append(
             f'<g class="q q{i}" style="animation-delay:{delay:.2f}s">'
             + text(bx + 16, by + 28, doing, 11.5, T["rows"][i], 700, ls=0.3)
@@ -312,8 +319,8 @@ def hero() -> str:
             + f'<g class="an" style="animation-delay:{delay:.2f}s">'
             + f'<path d="M{bx + 4} {ay - 13}v7a4 4 0 0 0 4 4h6" fill="none" stroke="{SUB}" stroke-width="1.5" stroke-linecap="round"/>'
             + text(bx + 20, ay, name, 17, TXT, 700, ls=-0.2) + how_svg
-            + f'<circle cx="{bx + 6}" cy="{ay + 58}" r="3.5" fill="{status_col}"/>'
-            + text(bx + 16, ay + 62, status, 12, status_col, 600, ls=0) + "</g></g>")
+            + f'<circle cx="{bx + 6}" cy="{sy}" r="3.5" fill="{status_col}"/>'
+            + text(bx + 16, sy + 4, status, 12, status_col, 600, ls=0) + "</g></g>")
     # carousel dots
     for i in range(len(QUESTIONS)):
         x = gx + gw / 2 + (i - 1) * 14
@@ -330,20 +337,20 @@ def hero() -> str:
            f"@keyframes an{{0%,12%{{opacity:0;transform:translateY(6px)}}17%,100%{{opacity:1;transform:none}}}}")
     body = [
         bg,
-        text(56, 72, "HEY, I’M", 13, SUB, 700, ls=1.6),
-        metal(56, 128, "Dananji Sendanayake.", 44),
-        text(56, 186, "I ask computers", 34, T["muted"], 700),
-        text(56, 228, "difficult questions.", 34, "url(#pg)", 700),
-        para(56, 270, "I’m exploring how machines learn to answer them.", 17, T["ink2"], 450),
-        para(56, 306, "A 19-year-old Computer Science undergraduate based in Colombo, focused on machine "
-             "learning, intelligent systems and applied AI research.", 14, SUB, 470),
-        text(56, 384, "MACHINE LEARNING  ·  INTELLIGENT SYSTEMS  ·  AI RESEARCH", 11.5, ACC, 700, ls=1.2),
+        metal(56, 112, "Dananji Sendanayake", 44),
+        # subtitle in two parts with a thin vertical rule between them
+        text(57, 146, ROLE, 15.5, ACC, 600, ls=0),
+        f'<line x1="{57 + measure(ROLE, 15.5) + 14:.1f}" x2="{57 + measure(ROLE, 15.5) + 14:.1f}" y1="133" y2="150" '
+        f'stroke="{ACC}" stroke-opacity=".55" stroke-width="1.2"/>',
+        text(57 + measure(ROLE, 15.5) + 26, 146, PLACE, 15.5, ACC, 600, ls=0),
+        text(56, 214, "I like models that", 34, T["muted"], 700),
+        text(56, 256, "hold up in the real world.", 34, "url(#pg)", 700),
+        para(56, 306, HERO_LINE, 15, T["ink2"], 450, lh=1.6),
     ] + panel
     qa = "; ".join(f"{q} {name}: {how} ({status.lower()})" for _, q, name, how, status, _ in QUESTIONS)
     return svg(W, h, "\n".join(body),
-               "Hey, I'm Dananji Sendanayake. I ask computers difficult questions. I'm exploring how machines "
-               "learn to answer them. A 19-year-old Computer Science undergraduate based in Colombo, focused on "
-               f"machine learning, intelligent systems and applied AI research. Questions I'm answering right now: {qa}.",
+               "Dananji Sendanayake. 2nd year Computer Science undergraduate, Colombo, Sri Lanka. I like models that hold up in the real "
+               f"world. {HERO_LINE} Right now: {qa}.",
                css, defs)
 
 
@@ -664,7 +671,7 @@ def technologies() -> str:
     defs += (f'<linearGradient id="tileg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][1]}"/>'
              f'<stop offset="1" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][2]}"/></linearGradient>')
     body = [bg, metal(48, 78, "The toolkit.", 36),
-            text(48, 108, "What I reach for when the questions get difficult.", 16, SUB)] + rows
+            text(48, 108, "What I use day to day.", 16, SUB)] + rows
     lbl = ("Core technologies. " + ". ".join(f"{g}: {', '.join(n for n, _ in i)}" for g, i in TECH)
            + ". Methods and data: " + ", ".join(METHODS) + ".")
     return svg(W, h, "\n".join(body), lbl, BASE_CSS, defs)
@@ -706,22 +713,26 @@ def activity(weeks: list[tuple[dt.date, int]], total: int, today: dt.date) -> st
 FOOTER_LINE = "A product, a research idea, or a problem worth losing sleep over."
 
 
+EMAIL = "dananjisendanayake@gmail.com"
+REACH_LINES = ("Messy data, noisy sensors, or a model that breaks in the wild.",
+               "I'm always up for that conversation.")
+REACH_LINE = " ".join(REACH_LINES)
+
+
 def footer() -> str:
-    """The hero asks the questions; the footer hands the reader the mic."""
-    h = 376
+    """Reach out: one line, and the address itself as the button."""
+    h = 326
     defs, bg = stage(W, h, spot=(0.5, 1.1), sweep_to=W)
-    bw = 200
+    bw = measure(EMAIL, 16) + 96
     body = [bg,
-            text(W / 2, 86, "YOUR TURN", 12.5, ACC, 700, "middle", ls=2.6),
-            metal(W / 2, 150, "Ask me a difficult", 54, anchor="middle"),
-            text(W / 2, 212, "question.", 54, "url(#pg)", 700, "middle"),
-            text(W / 2, 256, FOOTER_LINE, 17, SUB, 400, "middle", ls=0),
-            f'<rect x="{W / 2 - bw / 2}" y="290" width="{bw}" height="50" rx="25" fill="{T["btn"]}"/>',
-            text(W / 2 - 8, 321, "Get in touch", 16, T["btn_text"], 600, "middle", ls=0),
-            f'<path d="M{W / 2 + 52} 310l5 5-5 5" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
+            metal(W / 2, 132, "Let's talk.", 58, anchor="middle"),
+            *[text(W / 2, 172 + i * 24, ln, 17, SUB, 400, "middle", ls=0)
+              for i, ln in enumerate(REACH_LINES)],
+            f'<rect x="{W / 2 - bw / 2:.1f}" y="230" width="{bw:.1f}" height="50" rx="25" fill="{T["btn"]}"/>',
+            text(W / 2 - 12, 261, EMAIL, 16, T["btn_text"], 600, "middle", ls=0),
+            f'<path d="M{W / 2 + bw / 2 - 30:.1f} 250l5 5-5 5" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
             f'stroke-linecap="round" stroke-linejoin="round"/>']
-    return svg(W, h, "\n".join(body), "Your turn. Ask me a difficult question. " + FOOTER_LINE
-               + " Get in touch by email.", BASE_CSS, defs, gap=0)
+    return svg(W, h, "\n".join(body), f"Let's talk. {REACH_LINE} Email {EMAIL}.", BASE_CSS, defs, gap=0)
 
 
 # ---------------------------------------------------------------- data
@@ -777,9 +788,9 @@ def themed(draw):
 
 
 def bold(draw):
-    """Every card: a lavender glow on white for GitHub's light theme, on black for its dark theme."""
+    """Every card: black with a lavender glow, the same in both GitHub themes."""
     def per_theme(theme: str) -> str:
-        use("bold_light" if theme == "light" else "bold")
+        use("bold")
         return draw()
     return per_theme
 
