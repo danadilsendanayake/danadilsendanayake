@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 396" width="840" height="396" role="img" aria-label="Dananji Sendanayake. Models that know when they&#x27;re wrong. I build machine learning that ships to real people, and tells them how sure it is. Open to internships." font-family="-apple-system, BlinkMacSystemFont, &#x27;SF Pro Display&#x27;, &#x27;SF Pro Text&#x27;, &#x27;Segoe UI&#x27;, Inter, &#x27;Helvetica Neue&#x27;, Helvetica, Arial, sans-serif">
+<style>text{font-kerning:normal}@media (prefers-reduced-motion: reduce){*{animation:none!important}}.glow{animation:drift 14s ease-in-out infinite;transform-origin:660px 200px}@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-40px,18px) scale(1.08)}}</style>
+<defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0071e3"/><stop offset=".55" stop-color="#8e44ec"/><stop offset="1" stop-color="#e3366c"/></linearGradient><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter><clipPath id="c"><rect width="840" height="380" rx="28"/></clipPath></defs>
+<rect width="840" height="380" rx="28" fill="#f5f5f7"/>
+<g clip-path="url(#c)"><g class="glow" filter="url(#b)" opacity="0.22"><circle cx="640" cy="90" r="130" fill="#0071e3"/><circle cx="760" cy="230" r="120" fill="#8e44ec"/><circle cx="560" cy="300" r="100" fill="#e3366c"/></g></g>
+<text x="56.0" y="84.0" font-size="13" font-weight="600" fill="#0071e3" text-anchor="start" letter-spacing="0.20" >MACHINE LEARNING  ·  COMPUTER VISION  ·  SYSTEMS</text>
+<text x="56.0" y="150.0" font-size="54" font-weight="700" fill="#1d1d1f" text-anchor="start" letter-spacing="-1.19" >Dananji Sendanayake</text>
+<text x="56.0" y="210.0" font-size="40" font-weight="700" fill="url(#g)" text-anchor="start" letter-spacing="-0.88" >Models that know</text>
+<text x="56.0" y="258.0" font-size="40" font-weight="700" fill="url(#g)" text-anchor="start" letter-spacing="-0.88" >when they&#x27;re wrong.</text>
+<text x="56.0" y="300.0" font-size="17" font-weight="400" fill="#6e6e73" text-anchor="start" letter-spacing="-0.17" >I build ML that ships to real people, and tells them how sure it is.</text>
+<rect x="56" y="330" width="176" height="30" rx="15" fill="#ffffff" stroke="#d2d2d7" stroke-width="1"/>
+<circle cx="74" cy="345" r="4" fill="#28a745"><animate attributeName="opacity" values="1;.35;1" dur="2.4s" repeatCount="indefinite"/></circle>
+<text x="86.0" y="350.0" font-size="13" font-weight="600" fill="#1d1d1f" text-anchor="start" letter-spacing="-0.13" >Open to internships</text>
+</svg>
