@@ -118,8 +118,8 @@ def use(theme: str) -> None:
 use("light")
 
 PAGE = {  # things that sit directly on GitHub's page, outside a card
-    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6e4bd8", primary="#1d1d1f", primary_text="#ffffff"),
-    "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#b9a3ff", primary="#f5f5f7", primary_text="#111111"),
+    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6d28d9", primary="#7c3aed", primary_text="#ffffff"),
+    "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#c4b5fd", primary="#c4b5fd", primary_text="#140d24"),
 }
 
 W, HALF = 840, 412
