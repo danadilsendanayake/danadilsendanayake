@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Hey, I'm Dananji Sendanayake. I ask computers difficult questions. I'm exploring how machines learn to answer them. Computer Science undergraduate focused on machine learning, intelligent systems and applied AI research. Right now: building Sarungal, university cut-off forecasts; researching cancer biomarkers from pathology slides; leading Tyode, traceability for tire plants.">
+  <img src="assets/hero-light.svg" width="100%" alt="Hey, I'm Dananji Sendanayake. I ask computers difficult questions. I'm exploring how machines learn to answer them. A 19-year-old Computer Science undergraduate based in Colombo, focused on machine learning, intelligent systems and applied AI research. Questions I'm answering right now: which university course can I actually get into (Sarungal, live); can a routine slide show how a cancer will respond to treatment (MSI from pathology, in progress); why did this tire fail (Tyode, pilot planned).">
 </picture>
 
 <p align="center">
@@ -16,10 +16,10 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/tech-dark.svg">
-  <img src="assets/tech-light.svg" width="100%" alt="Core technologies. Languages: Python, TypeScript, JavaScript, Java, SQL. Machine learning: PyTorch, scikit-learn, NumPy, pandas. Methods: forecasting, calibration, multiple-instance learning, walk-forward validation. Data: pdfplumber, PyMuPDF. Web and backend: Next.js, NestJS, PostgreSQL, PWAs. Hardware and cloud: ESP32, MQTT, AWS, visionOS, Git.">
+  <img src="assets/tech-light.svg" width="100%" alt="The toolkit. Languages: Python, TypeScript, JavaScript, Java, SQL. Machine learning: PyTorch, scikit-learn, NumPy, pandas. Methods: forecasting, calibration, multiple-instance learning, walk-forward validation. Data: pdfplumber, PyMuPDF. Web and backend: Next.js, NestJS, PostgreSQL, PWAs. Hardware and cloud: ESP32, MQTT, AWS, visionOS, Git.">
 </picture>
 
 <a href="mailto:dananjisendanayake@gmail.com"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg">
-  <img src="assets/footer-light.svg" width="100%" alt="Got something worth building? Let's build something people use. Get in touch by email.">
+  <img src="assets/footer-light.svg" width="100%" alt="Your turn. Ask me a difficult question. A product, a research idea, or a problem worth losing sleep over. Get in touch by email.">
 </picture></a>

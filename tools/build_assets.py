@@ -16,6 +16,7 @@ activity card stays current; every other file comes out byte-identical.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import json
 import math
@@ -33,17 +34,92 @@ FONT = ("-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Se
         "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif")
 
 # ---------------------------------------------------------------- tokens
-STAGE = "#000000"        # card ground
-TXT = "#f5f5f7"          # primary text on black
-SUB = "#86868b"          # Apple secondary grey
-DIM = "#48484a"          # quiet marks
-ACC = "#bf5af2"          # the one accent (Apple purple)
-ACC_HI = "#dcaaff"       # accent highlight, for glows
-LIVE = "#30d158"
+# Every card is drawn twice: once for GitHub's light theme, once for dark. use(theme) swaps these.
+THEME = {
+    "light": dict(  # white card, ink type, one lavender-purple accent
+        STAGE='#ffffff',
+        ground=('#ffffff', '#ffffff'),
+        line=('#000', 0.08),
+        panel=('#fff', 0.95, 0.85),
+        chip=('#f4f1fb', 1),
+        tile=('#fff', 1, 0.95),
+        bubble='#f7f5fc',
+        bold=False,
+        TXT='#1d1d1f',
+        SUB='#6e6e73',
+        ACC='#6e4bd8',
+        ACC_HI='#e9e2fd',
+        LIVE='#28a745',
+        dot=('#1d1d1f', 0),
+        ti=('#1d1d1f', '#1d1d1f'),
+        pg=('#6e4bd8', '#6e4bd8', '#6e4bd8'),
+        sheen=('#ffffff', 0),
+        ink2='#424245',
+        muted='#8a8496',
+        btn='#1d1d1f',
+        btn_text='#ffffff',
+        rows=('#6e4bd8', '#8a63f0', '#5a3cc0'),
+        ring=('#6e4bd8', '#6e4bd8', '#6e4bd8'),
+    ),
+    "dark": dict(  # graphite card, white type, soft lavender accent
+        STAGE='#161618',
+        ground=('#1a1a1d', '#1a1a1d'),
+        line=('#fff', 0.09),
+        panel=('#fff', 0.06, 0.03),
+        chip=('#fff', 0.07),
+        tile=('#fff', 0.06, 0.03),
+        bubble='#232027',
+        bold=False,
+        TXT='#f5f5f7',
+        SUB='#b4aec4',
+        ACC='#b9a3ff',
+        ACC_HI='#e9e2fd',
+        LIVE='#30d158',
+        dot=('#ffffff', 0),
+        ti=('#ffffff', '#ffffff'),
+        pg=('#b9a3ff', '#b9a3ff', '#b9a3ff'),
+        sheen=('#ffffff', 0),
+        ink2='#d6d1e3',
+        muted='#8f899e',
+        btn='#f5f5f7',
+        btn_text='#1d1d1f',
+        rows=('#b9a3ff', '#d2c4ff', '#9f86ff'),
+        ring=('#b9a3ff', '#b9a3ff', '#b9a3ff'),
+    ),
+    "bold_light": dict(  # every card in GitHub's light theme: white, a lavender gradient glow, frosted glass
+        STAGE="#fbfaff", TXT="#1d1d1f", SUB="#6e6e73", ACC="#7c3aed", ACC_HI="#ede9fe", LIVE="#28a745",
+        ground=("#ffffff", "#f8f5ff", "#efe9ff"), dot=("#000000", 0), ti=("#1d1d1f", "#3a3a3c"),
+        pg=("#1d1d1f", "#7c3aed", "#a78bfa"), sheen=("#ffffff", 0), line=("#7c3aed", .14),
+        panel=("#fff", .72, .5), chip=("#fff", .7), tile=("#fff", .75, .55), ink2="#424245",
+        muted="#86868b", btn="#7c3aed", btn_text="#ffffff", bubble="rgba(255,255,255,0.6)",
+        rows=("#7c3aed", "#6d28d9", "#8b5cf6"), ring=("#7c3aed", "#c4b5fd", "#4f46e5"),
+        blobs=(("#a78bfa", .55), ("#ddd6fe", .8), ("#818cf8", .3)), bold=True,
+    ),
+    "bold": dict(  # every card in GitHub's dark theme: black, a lavender gradient glow, frosted glass
+        STAGE="#0a0a0c", TXT="#ffffff", SUB="#a9a6b4", ACC="#c4b5fd", ACC_HI="#ede9fe", LIVE="#30d158",
+        ground=("#09090b", "#100d16", "#1a1328"), dot=("#ffffff", 0), ti=("#ffffff", "#e4e0ee"),
+        pg=("#ffffff", "#ddd2ff", "#a78bfa"), sheen=("#ffffff", .3), line=("#fff", .12),
+        panel=("#fff", .11, .04), chip=("#fff", .08), tile=("#fff", .08, .04), ink2="#e4e0ee",
+        muted="#7d7a88", btn="#c4b5fd", btn_text="#140d24", bubble="rgba(255,255,255,0.06)",
+        rows=("#c4b5fd", "#ddd2ff", "#a78bfa"), ring=("#c4b5fd", "#ffffff", "#8b5cf6"),
+        blobs=(("#7c3aed", .55), ("#c4b5fd", .3), ("#4f46e5", .35)), bold=True,
+    ),
+}
+T: dict = {}
+
+
+def use(theme: str) -> None:
+    """Point the module-level colour names at one theme before drawing."""
+    T.clear()
+    T.update(THEME[theme])
+    globals().update({k: T[k] for k in ("STAGE", "TXT", "SUB", "ACC", "ACC_HI", "LIVE")})
+
+
+use("light")
 
 PAGE = {  # things that sit directly on GitHub's page, outside a card
-    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#8944ab", primary="#8944ab"),
-    "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#c77dff", primary="#9d4edd"),
+    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6e4bd8", primary="#1d1d1f", primary_text="#ffffff"),
+    "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#b9a3ff", primary="#f5f5f7", primary_text="#111111"),
 }
 
 W, HALF = 840, 412
@@ -99,44 +175,60 @@ def metal(x, y, s, size, weight=700, anchor="start", sheen=True) -> str:
 
 
 def stage(w, h, spot=(0.85, -0.1), r=28, sweep_to=None) -> tuple[str, str]:
-    """Black card: purple spotlight, a fading dot grid, a light top edge. Returns (defs, body)."""
+    """Card ground. Plain: clean surface, faint dot grid, hairline edge. Bold: midnight-to-electric
+    gradient with a blueprint grid and one crisp light streak. Returns (defs, body)."""
     sx, sy = spot
     sweep_to = sweep_to or w
+    g = T["ground"]
+    if T["bold"]:
+        ground = (f'<linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{g[0]}"/>'
+                  f'<stop offset=".55" stop-color="{g[1]}"/><stop offset="1" stop-color="{g[2]}"/></linearGradient>')
+    else:
+        ground = (f'<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{g[0]}"/>'
+                  f'<stop offset="1" stop-color="{g[1]}"/></linearGradient>')
     defs = (
-        f'<clipPath id="clip"><rect width="{w}" height="{h}" rx="{r}"/></clipPath>'
-        f'<radialGradient id="spot" cx="{sx}" cy="{sy}" r="0.85">'
-        f'<stop offset="0" stop-color="{ACC}" stop-opacity=".34"/>'
-        f'<stop offset=".45" stop-color="{ACC}" stop-opacity=".07"/>'
-        f'<stop offset="1" stop-color="{ACC}" stop-opacity="0"/></radialGradient>'
-        f'<radialGradient id="fade" cx="{sx}" cy="{max(sy, 0)}" r="0.9">'
+        f'<clipPath id="clip"><rect width="{w}" height="{h}" rx="{r}"/></clipPath>' + ground +
+        f'<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>' +
+        f'<radialGradient id="fade" cx="{sx}" cy="{max(sy, 0)}" r="0.95">'
         f'<stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
         f'<mask id="fm"><rect width="{w}" height="{h}" fill="url(#fade)"/></mask>'
         f'<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">'
-        f'<circle cx="1.5" cy="1.5" r="1" fill="#fff" fill-opacity=".09"/></pattern>'
-        f'<linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
-        f'<stop offset=".6" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>'
-        f'</linearGradient>'
+        f'<circle cx="1.5" cy="1.5" r="1" fill="{T["dot"][0]}" fill-opacity="{T["dot"][1]}"/></pattern>'
+        f'<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">'
+        f'<path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1"/></pattern>'
+        f'<radialGradient id="hot" cx="{sx}" cy="{max(sy, 0)}" r=".6"><stop offset="0" stop-color="{T["ACC"]}" stop-opacity=".35"/>'
+        f'<stop offset="1" stop-color="{T["ACC"]}" stop-opacity="0"/></radialGradient>'
+        f'<linearGradient id="streak" x1="0" x2="1"><stop offset="0" stop-color="{T["ACC"]}" stop-opacity="0"/>'
+        f'<stop offset=".5" stop-color="{T["ACC"]}" stop-opacity=".9"/><stop offset="1" stop-color="{T["ACC"]}" stop-opacity="0"/></linearGradient>'
         f'<linearGradient id="ti" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e3e8"/>'
-        f'<stop offset="1" stop-color="#8e8e93"/></linearGradient>'
+        f'<stop offset="0" stop-color="{T["ti"][0]}"/><stop offset="1" stop-color="{T["ti"][1]}"/></linearGradient>'
+        f'<linearGradient id="pg" x1="0" y1="0" x2="1" y2="0">'
+        f'<stop offset="0" stop-color="{T["pg"][0]}"/><stop offset=".55" stop-color="{T["pg"][1]}"/>'
+        f'<stop offset="1" stop-color="{T["pg"][2]}"/></linearGradient>'
         f'<linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="0">'
-        f'<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/>'
-        f'<stop offset="1" stop-color="#fff" stop-opacity="0"/>'
+        f'<stop offset="0" stop-color="{T["sheen"][0]}" stop-opacity="0"/><stop offset=".5" stop-color="{T["sheen"][0]}" stop-opacity="{T["sheen"][1]}"/>'
+        f'<stop offset="1" stop-color="{T["sheen"][0]}" stop-opacity="0"/>'
         f'<animateTransform attributeName="gradientTransform" type="translate" values="-240 0;{sweep_to + 60} 0;{sweep_to + 60} 0" '
         f'keyTimes="0;.35;1" dur="7s" begin="1.2s" repeatCount="indefinite"/></linearGradient>'
     )
+    if T["bold"]:
+        (c1, o1), (c2, o2), (c3, o3) = T["blobs"]
+        cx, cy = sx * w, max(sy, 0) * h
+        texture = (f'<g class="breathe" filter="url(#soft)">'
+                   f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{w * .3:.0f}" ry="{h * .5:.0f}" fill="{c1}" opacity="{o1}"/>'
+                   f'<ellipse cx="{cx - w * .2:.0f}" cy="{cy + h * .45:.0f}" rx="{w * .2:.0f}" ry="{h * .3:.0f}" fill="{c3}" opacity="{o3}"/>'
+                   f'<ellipse cx="{cx + w * .04:.0f}" cy="{cy + h * .25:.0f}" rx="{w * .12:.0f}" ry="{h * .22:.0f}" fill="{c2}" opacity="{o2}"/></g>')
+    else:
+        texture = ""
     body = (
-        f'<g clip-path="url(#clip)"><rect width="{w}" height="{h}" fill="{STAGE}"/>'
-        f'<rect width="{w}" height="{h}" fill="url(#dots)" mask="url(#fm)"/>'
-        f'<rect class="breathe" width="{w}" height="{h}" fill="url(#spot)"/>'
-        f'<rect x="{r}" y="0" width="{w - 2 * r}" height="1" fill="url(#edge)"/></g>'
-        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r - .5}" fill="none" stroke="#fff" stroke-opacity=".1"/>'
+        f'<g clip-path="url(#clip)"><rect width="{w}" height="{h}" fill="url(#ground)"/>{texture}</g>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r - .5}" fill="none" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>'
     )
     return defs, body
 
 
 # Resting state is the finished drawing; animations run *from* hidden, so reduced motion still shows everything.
-BASE_CSS = (".breathe{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.55}}"
+BASE_CSS = (".breathe{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.7}}"
             ".draw{stroke-dasharray:1;animation:draw 1.8s .3s cubic-bezier(.65,0,.35,1) both}"
             "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
             ".late{animation:in .8s ease-out both}@keyframes in{from{opacity:0}}")
@@ -150,9 +242,9 @@ def chips(x, y, items, size=12.5) -> str:
     out = []
     for it in items:
         w = measure(it, size) + 24
-        out.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="26" rx="13" fill="#fff" fill-opacity=".07" '
-                   f'stroke="#fff" stroke-opacity=".1"/>')
-        out.append(text(x + 12, y + 17.5, it, size, "#d1d1d6", 500, ls=0))
+        out.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="26" rx="13" fill="{T["chip"][0]}" fill-opacity="{T["chip"][1]}" '
+                   f'stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
+        out.append(text(x + 12, y + 17.5, it, size, TXT, 500, ls=0))
         x += w + 6
     return "".join(out)
 
@@ -164,50 +256,95 @@ def stat(x, y, big, small, width, accent=False, size=38) -> str:
 
 # ---------------------------------------------------------------- hero
 
+# The tagline is "I ask computers difficult questions", so the panel shows the questions,
+# one at a time, and the work that is answering each. Siri-style: the question reveals inside a
+# glowing bubble, the answer rises in under it, carousel dots keep count.
+QUESTIONS = [  # (what I'm doing, the question, the project answering it, one line on how, status, status colour key)
+    ("Building", "Which university course can I actually get into?",
+     "Sarungal", "Forecasts every course and district, with honest odds.", "Live", "LIVE"),
+    ("Researching", "Can a routine slide show how a cancer will respond to treatment?",
+     "MSI from pathology", "Attention-based learning on whole-slide images.", "In progress", "ACC"),
+    ("Leading", "Why did this tire fail, and where did it go wrong?",
+     "Tyode", "Traceability and root-cause AI for tire plants.", "Pilot planned", "ACC"),
+]
+CYCLE = 18  # seconds for all three questions: six each, time to read
+
+
 def hero() -> str:
     h = 440
     defs, bg = stage(W, h, spot=(0.82, 0.05), sweep_to=560)
-    gx, gy, gw, gh = 556, 44, 244, 352          # "Right now" widget, on glass
-    defs += (f'<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/>'
-             f'<stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>')
-    about = [  # (label, value, colour): what's on the bench right now, one iMac colour per row
-        ("BUILDING", "Sarungal: university cut-off forecasts", "#c77dff"),
-        ("RESEARCHING", "Cancer biomarkers from pathology slides", "#ff4f79"),
-        ("LEADING", "Tyode: traceability for tire plants", "#ff9f0a"),
+    gx, gy, gw, gh = 556, 44, 244, 352          # the question console, on glass
+    bx, by, bw, bh = gx + 16, gy + 62, gw - 32, 122   # question bubble
+    cxr, cyr = bx + bw / 2, by + bh / 2
+    ring = T["ring"]
+    defs += (f'<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{T["panel"][0]}" stop-opacity="{T["panel"][1]}"/>'
+             f'<stop offset="1" stop-color="{T["panel"][0]}" stop-opacity="{T["panel"][2]}"/></linearGradient>'
+             f'<linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="{bx}" y1="{by}" x2="{bx + bw}" y2="{by + bh}">'
+             f'<stop offset="0" stop-color="{ring[0]}"/><stop offset=".5" stop-color="{ring[1]}"/><stop offset="1" stop-color="{ring[2]}"/>'
+             f'<animateTransform attributeName="gradientTransform" type="rotate" from="0 {cxr} {cyr}" to="360 {cxr} {cyr}" '
+             f'dur="6s" repeatCount="indefinite"/></linearGradient>'
+             f'<linearGradient id="edge" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/>'
+             f'<stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>')
+    bubble_fill = T["bubble"]
+    panel = [
+        f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="22" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.2"/>',
+        f'<path d="M{gx + 22} {gy + .8}h{gw - 44}" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/>',
+        text(gx + 20, gy + 38, "Right now", 15, TXT, 700, ls=-0.1),
+        text(gx + gw - 34, gy + 38, "live", 12, SUB, 500, "end", ls=0),
+        f'<circle cx="{gx + gw - 24}" cy="{gy + 34}" r="4" fill="{LIVE}"><animate attributeName="opacity" '
+        f'values="1;.25;1" dur="2.6s" repeatCount="indefinite"/></circle>',
+        # the bubble: soft halo + crisp gradient edge, both slowly turning
+        f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="18" fill="{bubble_fill}" stroke="url(#ring)" stroke-width="1.5"/>',
     ]
-    rx, y = gx + 24, gy + 92
-    rows = []
-    for i, (lbl, value, col) in enumerate(about):
-        lines = wrap(value, 14.5, gw - 48)
-        if i:
-            rows.append(f'<line x1="{rx}" x2="{gx + gw - 24}" y1="{y - 24}" y2="{y - 24}" stroke="#fff" stroke-opacity=".08"/>')
-        g = [f'<circle cx="{rx + 3.5}" cy="{y - 4}" r="3.5" fill="{col}"/>',
-             text(rx + 14, y, lbl, 10.5, col, 700, ls=0.9)]
-        for j, line in enumerate(lines):
-            g.append(text(rx, y + 21 + j * 19, line, 14.5, TXT, 600, ls=-0.1))
-        rows.append(f'<g class="late" style="animation-delay:{0.5 + i * 0.18:.2f}s">{"".join(g)}</g>')
-        y += 21 + (len(lines) - 1) * 19 + 46
+    for i, (doing, q, name, how, status, key) in enumerate(QUESTIONS):
+        delay = i * CYCLE / len(QUESTIONS)
+        lines = wrap(q, 15, bw - 32)
+        qtext = "".join(text(bx + 16, by + 52 + j * 20, ln, 15, TXT, 600, ls=-0.15) for j, ln in enumerate(lines))
+        status_col = LIVE if key == "LIVE" else T["rows"][i]
+        ay = by + bh + 40
+        how_svg = "".join(text(bx + 2, ay + 22 + j * 17, ln, 12.5, SUB, 400, ls=0)
+                          for j, ln in enumerate(wrap(how, 12.5, bw - 4)))
+        panel.append(
+            f'<g class="q q{i}" style="animation-delay:{delay:.2f}s">'
+            + text(bx + 16, by + 28, doing, 11.5, T["rows"][i], 700, ls=0.3)
+            + f'<clipPath id="type{i}"><rect class="ty" style="animation-delay:{delay:.2f}s" x="{bx}" y="{by}" '
+              f'width="{bw}" height="{bh}"/></clipPath><g clip-path="url(#type{i})">{qtext}</g>'
+            + f'<g class="an" style="animation-delay:{delay:.2f}s">'
+            + f'<path d="M{bx + 4} {ay - 13}v7a4 4 0 0 0 4 4h6" fill="none" stroke="{SUB}" stroke-width="1.5" stroke-linecap="round"/>'
+            + text(bx + 20, ay, name, 17, TXT, 700, ls=-0.2) + how_svg
+            + f'<circle cx="{bx + 6}" cy="{ay + 58}" r="3.5" fill="{status_col}"/>'
+            + text(bx + 16, ay + 62, status, 12, status_col, 600, ls=0) + "</g></g>")
+    # carousel dots
+    for i in range(len(QUESTIONS)):
+        x = gx + gw / 2 + (i - 1) * 14
+        panel.append(f'<circle cx="{x}" cy="{gy + gh - 22}" r="3.2" fill="{SUB}" fill-opacity=".35"/>')
+        panel.append(f'<circle class="q q{i}" style="animation-delay:{i * CYCLE / len(QUESTIONS):.2f}s" cx="{x}" '
+                     f'cy="{gy + gh - 22}" r="3.2" fill="{T["rows"][i]}"/>')
+    third = 100 / len(QUESTIONS)
+    css = (BASE_CSS
+           + f".q{{opacity:0;animation:cyc {CYCLE}s infinite}}.q0{{opacity:1}}"
+           f"@keyframes cyc{{0%{{opacity:0}}3%{{opacity:1}}{third - 3:.1f}%{{opacity:1}}{third:.1f}%{{opacity:0}}100%{{opacity:0}}}}"
+           f".ty{{transform-box:fill-box;transform-origin:left center;animation:ty {CYCLE}s infinite}}"
+           f"@keyframes ty{{0%{{transform:scaleX(0)}}12%{{transform:scaleX(1)}}100%{{transform:scaleX(1)}}}}"
+           f".an{{animation:an {CYCLE}s infinite}}"
+           f"@keyframes an{{0%,12%{{opacity:0;transform:translateY(6px)}}17%,100%{{opacity:1;transform:none}}}}")
     body = [
         bg,
         text(56, 72, "HEY, I’M", 13, SUB, 700, ls=1.6),
         metal(56, 128, "Dananji Sendanayake.", 44),
-        text(56, 186, "I ask computers", 34, "#6e6e73", 700),
-        text(56, 228, "difficult questions.", 34, TXT, 700),
-        para(56, 270, "I’m exploring how machines learn to answer them.", 17, "#c7c7cc", 450),
-        para(56, 314, "Computer Science undergraduate focused on machine learning, intelligent systems "
-             "and applied AI research.", 14, SUB, 440),
-        text(56, 374, "MACHINE LEARNING  ·  INTELLIGENT SYSTEMS  ·  AI RESEARCH", 11.5, ACC, 700, ls=1.2),
-        f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="22" fill="url(#glass)" stroke="#fff" stroke-opacity=".14"/>',
-        text(gx + 24, gy + 42, "Right now", 20, TXT, 700),
-        f'<circle cx="{gx + gw - 30}" cy="{gy + 36}" r="4.5" fill="{LIVE}"><animate attributeName="opacity" '
-        f'values="1;.25;1" dur="2.6s" repeatCount="indefinite"/></circle>',
-    ] + rows
+        text(56, 186, "I ask computers", 34, T["muted"], 700),
+        text(56, 228, "difficult questions.", 34, "url(#pg)", 700),
+        para(56, 270, "I’m exploring how machines learn to answer them.", 17, T["ink2"], 450),
+        para(56, 306, "A 19-year-old Computer Science undergraduate based in Colombo, focused on machine "
+             "learning, intelligent systems and applied AI research.", 14, SUB, 470),
+        text(56, 384, "MACHINE LEARNING  ·  INTELLIGENT SYSTEMS  ·  AI RESEARCH", 11.5, ACC, 700, ls=1.2),
+    ] + panel
+    qa = "; ".join(f"{q} {name}: {how} ({status.lower()})" for _, q, name, how, status, _ in QUESTIONS)
     return svg(W, h, "\n".join(body),
                "Hey, I'm Dananji Sendanayake. I ask computers difficult questions. I'm exploring how machines "
-               "learn to answer them. Computer Science undergraduate focused on machine learning, intelligent "
-               "systems and applied AI research. Right now: building Sarungal, university cut-off forecasts; "
-               "researching cancer biomarkers from pathology slides; leading Tyode, traceability for tire plants.",
-               BASE_CSS, defs)
+               "learn to answer them. A 19-year-old Computer Science undergraduate based in Colombo, focused on "
+               f"machine learning, intelligent systems and applied AI research. Questions I'm answering right now: {qa}.",
+               css, defs)
 
 
 # ---------------------------------------------------------------- page-level pieces (light + dark)
@@ -216,7 +353,7 @@ def button(lbl: str, theme: str, primary=False, w=130) -> str:
     p, h = PAGE[theme], 44
     if primary:
         body = (f'<rect width="{w}" height="{h}" rx="22" fill="{p["primary"]}"/>'
-                + text(w / 2, 28, lbl, 15, "#ffffff", 600, "middle", ls=0))
+                + text(w / 2, 28, lbl, 15, p["primary_text"], 600, "middle", ls=0))
     else:
         tw = measure(lbl, 15)
         x = (w - tw - 12) / 2
@@ -264,8 +401,8 @@ def sarungal() -> str:
              "district in Sri Lanka, with honest odds.", 16.5, SUB, 360),
         chips(48, 222, ["Python", "PyMuPDF", "Offline PWA", "English / සිංහල"]),
         # chart
-        f'<line x1="{x0}" x2="{x1}" y1="{ymid + 96}" y2="{ymid + 96}" stroke="#fff" stroke-opacity=".12"/>',
-        f'<line x1="{lx:.1f}" x2="{lx:.1f}" y1="{ymid - 96}" y2="{ymid + 96}" stroke="#fff" stroke-opacity=".18" stroke-dasharray="2 5"/>',
+        f'<line x1="{x0}" x2="{x1}" y1="{ymid + 96}" y2="{ymid + 96}" stroke="#000" stroke-opacity=".12"/>',
+        f'<line x1="{lx:.1f}" x2="{lx:.1f}" y1="{ymid - 96}" y2="{ymid + 96}" stroke="#000" stroke-opacity=".18" stroke-dasharray="2 5"/>',
         f'<polygon class="late" style="animation-delay:1.9s" points="{band(1.0)}" fill="url(#bandg)" fill-opacity=".45"/>',
         f'<polygon class="late" style="animation-delay:1.9s" points="{band(0.5)}" fill="url(#bandg)"/>',
         f'<polyline class="draw" pathLength="1" points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" '
@@ -276,7 +413,7 @@ def sarungal() -> str:
         text(lx - 10, ymid + 118, "8 years of cut-offs", 12, SUB, 500, "end", ls=0),
         text(lx + 10, ymid + 118, "next year, 80% band", 12, ACC, 600, ls=0),
         # stats
-        f'<line x1="48" x2="{W - 48}" y1="310" y2="310" stroke="#fff" stroke-opacity=".1"/>',
+        f'<line x1="48" x2="{W - 48}" y1="310" y2="310" stroke="#000" stroke-opacity=".1"/>',
         stat(48, 366, "67k", "cut-offs extracted, every one checked by two PDF engines", 210),
         stat(304, 366, "0.105", "mean error (Z-score) on five held-out years", 210),
         stat(560, 366, "60 → 59%", "predicted vs. actual admission rate: the odds are honest", 230, accent=True),
@@ -344,11 +481,11 @@ def tyode() -> str:
         f'<g><animateTransform attributeName="transform" type="rotate" from="0 {tx} {ty}" to="360 {tx} {ty}" dur="24s" repeatCount="indefinite"/>'
         f'<circle cx="{tx}" cy="{ty}" r="40" fill="none" stroke="url(#ti)" stroke-width="16"/>'
         f'<g stroke="#000" stroke-width="2.5">{ticks}</g>'
-        f'<circle cx="{tx}" cy="{ty}" r="22" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>'
+        f'<circle cx="{tx}" cy="{ty}" r="22" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>'
         f'<rect x="{tx - 9}" y="{ty - 48}" width="18" height="8" rx="2" fill="{ACC}"/></g>',
         text(tx + 64, ty + 4, "one label,", 12, SUB, 500, ls=0),
         text(tx + 64, ty + 20, "survives the press", 12, SUB, 500, ls=0),
-        f'<line x1="{x0}" x2="{x1}" y1="{y}" y2="{y}" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>',
+        f'<line x1="{x0}" x2="{x1}" y1="{y}" y2="{y}" stroke="#000" stroke-opacity=".18" stroke-width="2"/>',
     ]
     for i, s in enumerate(steps):
         x = x0 + i * dx
@@ -385,10 +522,10 @@ def labforge() -> str:
     mol = []
     for k in range(6):
         (xa, ya), (xb, yb) = atoms[k], atoms[(k + 1) % 6]
-        mol.append(f'<line x1="{xa:.1f}" y1="{ya:.1f}" x2="{xb:.1f}" y2="{yb:.1f}" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>')
+        mol.append(f'<line x1="{xa:.1f}" y1="{ya:.1f}" x2="{xb:.1f}" y2="{yb:.1f}" stroke="#000" stroke-opacity=".5" stroke-width="3"/>')
     for x, y in atoms:
         ox, oy = cx + (x - cx) * 1.6, cy + (y - cy) * 1.6
-        mol.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{ox:.1f}" y2="{oy:.1f}" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>'
+        mol.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{ox:.1f}" y2="{oy:.1f}" stroke="#000" stroke-opacity=".25" stroke-width="3"/>'
                    f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="7" fill="url(#atomH)"/>')
     for k, (x, y) in enumerate(atoms):
         mol.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{14 if k % 2 == 0 else 12}" fill="url(#atom{"A" if k % 2 == 0 else "B"})"/>')
@@ -406,42 +543,130 @@ def labforge() -> str:
 
 # ---------------------------------------------------------------- tech, activity, footer
 
+# (group, [(name, icon file in tools/icons or None for a drawn glyph)])
 TECH = [
-    ("Languages", ["Python", "TypeScript", "JavaScript", "Java", "SQL"]),
-    ("Machine learning", ["PyTorch", "scikit-learn", "NumPy", "pandas"]),
-    ("Methods", ["Forecasting", "Calibration", "Multiple-instance learning", "Walk-forward validation"]),
-    ("Data", ["pdfplumber", "PyMuPDF"]),
-    ("Web & backend", ["Next.js", "NestJS", "PostgreSQL", "PWAs"]),
-    ("Hardware & cloud", ["ESP32", "MQTT", "AWS", "visionOS", "Git"]),
+    ("Languages", [("Python", "python-original"), ("TypeScript", "typescript-original"), ("JavaScript", "javascript-original"),
+                   ("Java", "java-original"), ("SQL", None)]),
+    ("Machine learning", [("PyTorch", "pytorch-original"), ("scikit-learn", "scikitlearn-original"), ("NumPy", "numpy-original"),
+                          ("pandas", "pandas-original")]),
+    ("Web & backend", [("Next.js", "nextjs-original"), ("NestJS", "nestjs-original"), ("PostgreSQL", "postgresql-original"),
+                       ("PWAs", "pwa")]),
+    ("Hardware & cloud", [("ESP32", "espressif"), ("MQTT", "mqtt"), ("AWS", "amazonwebservices-original-wordmark"),
+                          ("visionOS", "apple-original"), ("Git", "git-original")]),
 ]
-CORE: set[str] = set()   # chips lit in the accent; none for now
+# no logos for these, so they stay as chips under the grid
+METHODS = ["Forecasting", "Calibration", "Multiple-instance learning", "Walk-forward validation",
+           "pdfplumber", "PyMuPDF"]
+ICONS = Path(__file__).resolve().parent / "icons"   # Simple Icons (CC0), see icons/SOURCE.md
+DB_GLYPH = ('<g fill="none" stroke="{c}" stroke-width="1.9" stroke-linecap="round">'
+            '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/>'
+            '<path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></g>')
+
+
+BRAND = {  # icon: (light theme, dark theme)
+    "python": ("#3776AB", "#5b9bd5"), "typescript": ("#3178C6", "#4b9cf0"), "javascript": ("#F7DF1E", "#F7DF1E"),
+    "java-cup": ("#5382A1", "#7fb0d6"), None: ("#4169E1", "#7b9cff"),
+    "pytorch": ("#EE4C2C", "#ff6a4d"), "scikitlearn": ("#F7931E", "#F7931E"), "numpy": ("#4D77CF", "#4DABCF"),
+    "pandas": ("#150458", "#e70488"), "nextdotjs": ("#000000", "#ffffff"), "nestjs": ("#E0234E", "#ff4d6d"),
+    "postgresql": ("#4169E1", "#7b9cff"), "pwa": ("#5A0FC8", "#a78bfa"), "espressif": ("#E7352C", "#ff5a4f"),
+    "mqtt": ("#660066", "#d06fd0"), "amazonwebservices": ("#FF9900", "#FF9900"), "apple": ("#000000", "#ffffff"),
+    "git": ("#F05032", "#ff6b4f"),
+}
+
+
+# Java's own cup is Oracle's trademark and isn't in Simple Icons: a plain steaming cup in Java's colours.
+JAVA_GLYPH = ('<g fill="none" stroke="{steam}" stroke-width="1.7" stroke-linecap="round">'
+              '<path d="M9.5 1.8c-1.6 1.4 1.4 2.6-.2 4.6"/><path d="M13.6 2.8c-1.2 1.1 1.1 2-.1 3.6"/></g>'
+              '<path d="M4 9.5h13.2V14a5.6 5.6 0 0 1-5.6 5.6H9.6A5.6 5.6 0 0 1 4 14z" fill="{cup}"/>'
+              '<path d="M17.2 11h1.4a2.6 2.6 0 0 1 0 5.2h-2" fill="none" stroke="{cup}" stroke-width="1.8" stroke-linecap="round"/>'
+              '<path d="M3 22h15" stroke="{cup}" stroke-width="1.8" stroke-linecap="round"/>')
+
+
+def is_dark() -> bool:
+    return T["TXT"] != THEME["light"]["TXT"]
+
+
+def brand(icon: str | None) -> str:
+    return BRAND[icon][1 if is_dark() else 0]
+
+
+COLOR_ICONS = ICONS / "color"   # full-colour originals (Devicon, MIT), see icons/SOURCE.md
+# a few originals are drawn in near-black; on graphite they get their usual on-dark colours
+DARK_SWAP = {
+    "apple-original": [("<svg ", '<svg fill="#ffffff" ')],
+    "pandas-original": [("#130754", "#ffffff")],
+    "amazonwebservices-original-wordmark": [("#252f3e", "#ffffff")],
+    "java-original": [("#0074BD", "#5fb2ff"), ("#EA2D2E", "#ff6b6b")],
+}
+
+
+def color_logo(name: str, x: float, y: float, size: float) -> str:
+    """Embed an original multi-colour logo as a data URI, so its own ids and gradients stay isolated."""
+    src = (COLOR_ICONS / f"{name}.svg").read_text(encoding="utf-8")
+    if is_dark():
+        for a, b in DARK_SWAP.get(name, []):
+            src = src.replace(a, b, 1 if a == "<svg " else -1)
+    data = base64.b64encode(src.encode()).decode()
+    return (f'<image x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" '
+            f'href="data:image/svg+xml;base64,{data}"/>')
+
+
+def logo(name: str | None, x: float, y: float, size: float, color: str) -> str:
+    """A brand icon placed with its top-left at (x, y): the full-colour original when there is one,
+    otherwise a 24x24 Simple Icons path in the brand colour."""
+    if name and (COLOR_ICONS / f"{name}.svg").exists():
+        return color_logo(name, x, y, size)
+    k = size / 24
+    if name is None:
+        inner = DB_GLYPH.format(c=color)
+    elif name == "java-cup":
+        inner = JAVA_GLYPH.format(cup=color, steam="#ED8B00" if T["STAGE"] == THEME["light"]["STAGE"] else "#f5a623")
+    else:
+        src = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
+        d = src.split('<path d="', 1)[1].split('"', 1)[0]
+        inner = f'<path d="{d}" fill="{color}"/>'
+    return f'<g transform="translate({x:.1f} {y:.1f}) scale({k:.4f})">{inner}</g>'
 
 
 def technologies() -> str:
-    x0, x1, ch, gap = 236, W - 48, 34, 8
-    y = 150
-    rows = []
+    x0, tile, gap = 236, 92, 10
+    y = 148
+    rows, n = [], 0
     for gi, (group, items) in enumerate(TECH):
         if gi:
-            rows.append(f'<line x1="48" x2="{W - 48}" y1="{y - 15}" y2="{y - 15}" stroke="#fff" stroke-opacity=".08"/>')
-        rows.append(text(48, y + 22, group, 15, TXT, 600, ls=0))
-        x = x0
-        for it in items:
-            w = measure(it, 14) + 32
-            if x + w > x1:
-                x, y = x0, y + ch + 10
-            core = it in CORE
-            rows.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{ch}" rx="{ch / 2}" '
-                        + (f'fill="{ACC}" fill-opacity=".16" stroke="{ACC}" stroke-opacity=".6"/>' if core else
-                           'fill="#fff" fill-opacity=".06" stroke="#fff" stroke-opacity=".1"/>'))
-            rows.append(text(x + 16, y + 22, it, 14, ACC_HI if core else "#d1d1d6", 600 if core else 500, ls=0))
-            x += w + gap
-        y += ch + 30
-    h = y + 12
+            rows.append(f'<line x1="48" x2="{W - 48}" y1="{y - 16}" y2="{y - 16}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
+        rows.append(text(48, y + tile / 2 + 5, group, 15, TXT, 600, ls=0))
+        for i, (name, icon) in enumerate(items):
+            x = x0 + i * (tile + gap)
+            n += 1
+            rows.append(
+                f'<g class="late" style="animation-delay:{0.2 + n * 0.05:.2f}s">'
+                f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="20" fill="url(#tileg)" '
+                f'stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>'
+                + logo(icon, x + tile / 2 - 16, y + 15, 32, brand(icon) if icon in BRAND else "")
+                + text(x + tile / 2, y + tile - 15, name, 12, T["ink2"], 500, "middle", ls=0)
+                + "</g>")
+        y += tile + 32
+    # methods and data tools: no logos, so plain chips
+    rows.append(f'<line x1="48" x2="{W - 48}" y1="{y - 16}" y2="{y - 16}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
+    rows.append(text(48, y + 22, "Methods & data", 15, TXT, 600, ls=0))
+    x, ch = x0, 34
+    for it in METHODS:
+        w = measure(it, 13.5) + 30
+        if x + w > W - 48:
+            x, y = x0, y + ch + 10
+        rows.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{ch}" rx="{ch / 2}" '
+                    f'fill="{T["chip"][0]}" fill-opacity="{T["chip"][1]}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
+        rows.append(text(x + 15, y + 22, it, 13.5, TXT, 500, ls=0))
+        x += w + 8
+    h = y + ch + 44
     defs, bg = stage(W, h, spot=(0.95, 0.0), sweep_to=420)
-    body = [bg, metal(48, 78, "Core technologies.", 36),
-            text(48, 108, "The tools behind the work.", 16, SUB)] + rows
-    lbl = "Core technologies. " + ". ".join(f"{g}: {', '.join(i)}" for g, i in TECH)
+    defs += (f'<linearGradient id="tileg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][1]}"/>'
+             f'<stop offset="1" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][2]}"/></linearGradient>')
+    body = [bg, metal(48, 78, "The toolkit.", 36),
+            text(48, 108, "What I reach for when the questions get difficult.", 16, SUB)] + rows
+    lbl = ("Core technologies. " + ". ".join(f"{g}: {', '.join(n for n, _ in i)}" for g, i in TECH)
+           + ". Methods and data: " + ", ".join(METHODS) + ".")
     return svg(W, h, "\n".join(body), lbl, BASE_CSS, defs)
 
 
@@ -478,21 +703,25 @@ def activity(weeks: list[tuple[dt.date, int]], total: int, today: dt.date) -> st
                f"{len(weeks)} weeks.", css, defs)
 
 
+FOOTER_LINE = "A product, a research idea, or a problem worth losing sleep over."
+
+
 def footer() -> str:
-    h = 360
-    defs, bg = stage(W, h, spot=(0.5, 1.05), sweep_to=W)
+    """The hero asks the questions; the footer hands the reader the mic."""
+    h = 376
+    defs, bg = stage(W, h, spot=(0.5, 1.1), sweep_to=W)
     bw = 200
     body = [bg,
-            text(W / 2, 92, "Got something worth building?", 17, SUB, 600, "middle", ls=0),
-            metal(W / 2, 160, "Let's build something", 56, anchor="middle"),
-            metal(W / 2, 222, "people use.", 56, anchor="middle"),
-            text(W / 2, 262, "A product, a research idea, or a problem worth losing sleep over.", 17, SUB, 400, "middle", ls=0),
-            f'<rect x="{W / 2 - bw / 2}" y="286" width="{bw}" height="50" rx="25" fill="#fff"/>',
-            text(W / 2 - 8, 317, "Get in touch", 16, "#1d1d1f", 600, "middle", ls=0),
-            f'<path d="M{W / 2 + 52} 306l5 5-5 5" fill="none" stroke="#1d1d1f" stroke-width="1.8" '
+            text(W / 2, 86, "YOUR TURN", 12.5, ACC, 700, "middle", ls=2.6),
+            metal(W / 2, 150, "Ask me a difficult", 54, anchor="middle"),
+            text(W / 2, 212, "question.", 54, "url(#pg)", 700, "middle"),
+            text(W / 2, 256, FOOTER_LINE, 17, SUB, 400, "middle", ls=0),
+            f'<rect x="{W / 2 - bw / 2}" y="290" width="{bw}" height="50" rx="25" fill="{T["btn"]}"/>',
+            text(W / 2 - 8, 321, "Get in touch", 16, T["btn_text"], 600, "middle", ls=0),
+            f'<path d="M{W / 2 + 52} 310l5 5-5 5" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
             f'stroke-linecap="round" stroke-linejoin="round"/>']
-    return svg(W, h, "\n".join(body), "Got something worth building? Let's build something people use. A product, "
-               "a research idea, or a problem worth losing sleep over. Get in touch by email.", BASE_CSS, defs, gap=0)
+    return svg(W, h, "\n".join(body), "Your turn. Ask me a difficult question. " + FOOTER_LINE
+               + " Get in touch by email.", BASE_CSS, defs, gap=0)
 
 
 # ---------------------------------------------------------------- data
@@ -539,20 +768,36 @@ def write(dir_: Path, name: str, content: str, themes=("light", "dark")) -> None
         path.write_text(content if isinstance(content, str) else content(theme), encoding="utf-8")
 
 
+def themed(draw):
+    """Wrap a card so write() renders it once per GitHub theme."""
+    def per_theme(theme: str) -> str:
+        use(theme)
+        return draw()
+    return per_theme
+
+
+def bold(draw):
+    """Every card: a lavender glow on white for GitHub's light theme, on black for its dark theme."""
+    def per_theme(theme: str) -> str:
+        use("bold_light" if theme == "light" else "bold")
+        return draw()
+    return per_theme
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=Path, metavar="DIR",
                     help="write an activity card from fake data into DIR (for local previews only)")
     args = ap.parse_args()
 
-    write(ASSETS, "hero", hero())
+    write(ASSETS, "hero", bold(hero))
     write(ASSETS, "work", lambda th: section("Selected work.", "Built, shipped, and measured.", th))
-    write(ASSETS, "projects/sarungal", sarungal())
-    write(ASSETS, "projects/msi", msi())
-    write(ASSETS, "projects/tyode", tyode())
-    write(ASSETS, "projects/labforge", labforge())
-    write(ASSETS, "tech", technologies())
-    write(ASSETS, "footer", footer())
+    write(ASSETS, "projects/sarungal", themed(sarungal))
+    write(ASSETS, "projects/msi", themed(msi))
+    write(ASSETS, "projects/tyode", themed(tyode))
+    write(ASSETS, "projects/labforge", themed(labforge))
+    write(ASSETS, "tech", bold(technologies))
+    write(ASSETS, "footer", bold(footer))
     write(ASSETS, "buttons/email", lambda th: button("Email", th, primary=True, w=112))
     write(ASSETS, "buttons/linkedin", lambda th: button("LinkedIn", th, w=112))
     write(ASSETS, "buttons/sarungal", lambda th: button("Try Sarungal", th, w=140))
@@ -566,7 +811,7 @@ def main() -> None:
     else:
         print("GITHUB_TOKEN not set: activity card not rebuilt")
         return
-    write(out, "activity", activity(weekly(cal), cal["totalContributions"], dt.date.today()))
+    write(out, "activity", themed(lambda: activity(weekly(cal), cal["totalContributions"], dt.date.today())))
     print(f"wrote activity card to {out}")
 
 
