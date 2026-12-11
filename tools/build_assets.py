@@ -738,7 +738,7 @@ def footer() -> str:
 # ---------------------------------------------------------------- project links
 
 LINKS = {  # name: (eyebrow, headline line 1, headline line 2, one line, link text)
-    "tyode": ("TYODE  ·  I LEAD THE TEAM", "Every tyre, traced.", "Every defect, explained.",
+    "tyode": ("TYODE  ·  LIVE", "Every tyre, traced.", "Every defect, explained.",
               "Retrofit IoT and AI for tyre factories.", "tyode.com"),
     "sarungal": ("SARUNGAL  ·  LIVE", "Know where your", "Z-score can take you.",
                  "Admission odds for every state university course.", "Visit the website"),
