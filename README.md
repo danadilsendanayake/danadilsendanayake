@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Dananji Sendanayake. 2nd year Computer Science undergraduate, Colombo, Sri Lanka. I like models that hold up in the real world. Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to. Right now: Sarungal, will this forecast still hold next year? University admission odds, tested on years it never saw (live). MSI from pathology, can a model learn from a whole slide with just one label? Multiple-instance learning on whole-slide images, with no pixel annotations (learning project). Tyode, what do a factory's sensors know about a failed tire? Designed to trace machine and sensor data to every tire (pilot planned).">
+  <img src="assets/hero-light.svg" width="100%" alt="Dananji Sendanayake. 2nd year Computer Science undergraduate, Colombo, Sri Lanka. I like models that hold up in the real world. Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to. Right now: Sarungal, will this forecast still hold next year? University admission odds, tested on years it never saw (live). MSI from pathology, can a model learn from a whole slide with just one label? Multiple-instance learning on whole-slide images, with no pixel annotations (learning project). Tyode, what do a factory's sensors know about a failed tyre? Designed to trace machine and sensor data to every tyre (pilot planned).">
 </picture>
 
 <p align="center">
@@ -13,6 +13,11 @@
 </p>
 
 <br>
+
+<p align="center">
+  <a href="https://tyode.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/tyode-dark.svg"><img src="assets/links/tyode-light.svg" width="49%" alt="Tyode. I lead the team. Every tyre, traced. Every defect, explained. Retrofit IoT and AI for tyre factories. Visit tyode.com."></picture></a>
+  <a href="https://danadilsendanayake.github.io/sarungal"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/sarungal-dark.svg"><img src="assets/links/sarungal-light.svg" width="49%" alt="Sarungal, live. Know where your Z-score can take you. Admission odds for every state university course. Visit the website."></picture></a>
+</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/tech-dark.svg">

@@ -265,8 +265,8 @@ QUESTIONS = [  # (what I'm doing, the question, the project answering it, one li
     ("Learning", "Can a model learn from a whole slide with just one label?",
      "MSI from pathology", "Multiple-instance learning on whole-slide images, with no pixel annotations.",
      "Learning project", "ACC"),
-    ("Leading", "What do a factory's sensors know about a failed tire?",
-     "Tyode", "Designed to trace machine and sensor data to every tire.", "Pilot planned", "ACC"),
+    ("Leading", "What do a factory's sensors know about a failed tyre?",
+     "Tyode", "Designed to trace machine and sensor data to every tyre.", "Pilot planned", "ACC"),
 ]
 CYCLE = 18  # seconds for all three questions: six each, time to read
 
@@ -343,7 +343,7 @@ def hero() -> str:
         f'<line x1="{57 + measure(ROLE, 15.5) + 14:.1f}" x2="{57 + measure(ROLE, 15.5) + 14:.1f}" y1="133" y2="150" '
         f'stroke="{ACC}" stroke-opacity=".55" stroke-width="1.2"/>',
         text(57 + measure(ROLE, 15.5) + 26, 146, PLACE, 15.5, ACC, 600, ls=0),
-        text(56, 214, "I like models that", 34, T["muted"], 700),
+        text(56, 214, "I like models that", 34, TXT, 700),
         text(56, 256, "hold up in the real world.", 34, "url(#pg)", 700),
         para(56, 306, HERO_LINE, 15, T["ink2"], 450, lh=1.6),
     ] + panel
@@ -735,6 +735,35 @@ def footer() -> str:
     return svg(W, h, "\n".join(body), f"Let's talk. {REACH_LINE} Email {EMAIL}.", BASE_CSS, defs, gap=0)
 
 
+# ---------------------------------------------------------------- project links
+
+LINKS = {  # name: (eyebrow, headline line 1, headline line 2, one line, link text)
+    "tyode": ("TYODE  ·  I LEAD THE TEAM", "Every tyre, traced.", "Every defect, explained.",
+              "Retrofit IoT and AI for tyre factories.", "tyode.com"),
+    "sarungal": ("SARUNGAL  ·  LIVE", "Know where your", "Z-score can take you.",
+                 "Admission odds for every state university course.", "Visit the website"),
+}
+
+
+def link_card(name: str) -> str:
+    """Half-width card that is one big link: eyebrow, two-line headline, a line, and the link itself."""
+    eyebrow, l1, l2, line, cta = LINKS[name]
+    w, h = HALF, 214
+    defs, bg = stage(w, h, spot=(0.95, 0.0), r=24, sweep_to=w)
+    cw = measure(cta, 15) + 52
+    body = [bg,
+            text(32, 46, eyebrow, 11, ACC, 700, ls=1.4),
+            metal(32, 86, l1, 25),
+            text(32, 118, l2, 25, "url(#pg)", 700),
+            text(32, 148, line, 13.5, SUB, 400, ls=0),
+            f'<rect x="32" y="166" width="{cw:.1f}" height="32" rx="16" fill="{T["btn"]}"/>',
+            text(48, 187, cta, 14, T["btn_text"], 600, ls=0),
+            # an up-right arrow
+            f'<path d="M{32 + cw - 26:.1f} 188l8-8m-6 0h6v6" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>']
+    return svg(w, h, "\n".join(body), f"{eyebrow.title()}. {l1} {l2} {line} {cta}.", BASE_CSS, defs, gap=0)
+
+
 # ---------------------------------------------------------------- data
 
 QUERY = """query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
@@ -807,6 +836,8 @@ def main() -> None:
     write(ASSETS, "projects/msi", themed(msi))
     write(ASSETS, "projects/tyode", themed(tyode))
     write(ASSETS, "projects/labforge", themed(labforge))
+    write(ASSETS, "links/tyode", bold(lambda: link_card("tyode")))
+    write(ASSETS, "links/sarungal", bold(lambda: link_card("sarungal")))
     write(ASSETS, "tech", bold(technologies))
     write(ASSETS, "footer", bold(footer))
     write(ASSETS, "buttons/email", lambda th: button("Email", th, primary=True, w=112))
