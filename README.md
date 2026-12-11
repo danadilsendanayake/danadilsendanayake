@@ -15,11 +15,7 @@
 <br>
 
 <p align="center">
-<<<<<<< HEAD
   <a href="https://tyode.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/tyode-dark.svg"><img src="assets/links/tyode-light.svg" width="49%" alt="Tyode, live. Every tyre, traced. Every defect, explained. Retrofit IoT and AI for tyre factories. Visit tyode.com."></picture></a>
-=======
-  <a href="https://tyode.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/tyode-dark.svg"><img src="assets/links/tyode-light.svg" width="49%" alt="Tyode. Every tyre, traced. Every defect, explained. Retrofit IoT and AI for tyre factories. Visit tyode.com."></picture></a>
->>>>>>> 540baa683ceeb87f67a51f53859bea90e91a6015
   <a href="https://danadilsendanayake.github.io/sarungal"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/links/sarungal-dark.svg"><img src="assets/links/sarungal-light.svg" width="49%" alt="Sarungal, live. Know where your Z-score can take you. Admission odds for every state university course. Visit the website."></picture></a>
 </p>
 
