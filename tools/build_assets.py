@@ -59,6 +59,7 @@ CONTACT = "Got a hard problem or a messy dataset? I'd love to hear about it."
 GLYPHS = json.loads((HERE / "glyphs.json").read_text(encoding="utf-8"))
 _defs: list[str] = []
 _uid = [0]
+_panels = [0]  # drawn so far in this picture, so they can come in one after another
 _glyphs: set[str] = set()
 
 
@@ -160,7 +161,8 @@ def panel(pts, inner, bg=None) -> str:
     """A manga panel: a straight-sided shape with its drawing clipped inside."""
     i = uid("p")
     _defs.append(f'<clipPath id="{i}"><path d="{poly(pts)}"/></clipPath>')
-    return G((P(poly(pts), bg) if bg else "") + inner, clip_path=f"url(#{i})") + P(poly(pts), stroke=T["line"], stroke_width=3.5)
+    _panels[0] += 1
+    return move(G((P(poly(pts), bg) if bg else "") + inner, clip_path=f"url(#{i})") + P(poly(pts), stroke=T["line"], stroke_width=3.5), "enter", round(T["wait"] + (_panels[0] - 1) * .22, 2))
 
 
 def tone(x0, y0, x1, y1, f, colour, pitch=9) -> str:
@@ -200,6 +202,7 @@ def gutter(across, along) -> float:
 
 
 MOVES = {  # class: (animation, keyframes, anything else). Without them every picture is complete, just still.
+    "enter": (".9s cubic-bezier(.2,.7,.2,1) both", "0%{opacity:0;transform:translateY(34px)}", ""),
     "twinkle": ("3.6s ease-in-out infinite", "50%{opacity:.1;transform:scale(.45)}", "transform-box:fill-box;transform-origin:center"),
     "glint": ("4s ease-in-out infinite", "50%{opacity:.1;transform:translateX(9px)}", ""),
     "shoot": ("11s ease-in infinite", "0%,80%{opacity:0;transform:none}83%{opacity:1}90%,100%{opacity:0;transform:translate(-100px,45px)}", ""),
@@ -239,6 +242,7 @@ def svg(w, h, body, label) -> str:
     _defs.clear()
     _glyphs.clear()
     _uid[0] = 0
+    _panels[0] = 0
     return out
 
 
@@ -553,11 +557,15 @@ SCENES = {
 }
 
 
+WAIT = {"hero": 0, "link-email": .35, "link-linkedin": .45, "intro": .55}  # seconds, so the page comes in from the top
+
+
 def main() -> None:
     ASSETS.mkdir(exist_ok=True)
     for theme, colours in THEMES.items():
         T.update(colours, theme=theme)
         for name, draw in SCENES.items():
+            T["wait"] = WAIT.get(name, .8)
             for nar in (False, True):
                 (ASSETS / f"{name}-{theme}{'-narrow' if nar else ''}.svg").write_text(draw(nar), encoding="utf-8", newline="\n")
 
