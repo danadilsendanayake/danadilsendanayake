@@ -5,7 +5,7 @@
 
 Slanted panels lock together down the page, shaded with real screentone dots. The skies in
 tools/art were drawn by tools/draw_sky.py in the same six colours used here.
-Standard library only. Text is drawn as shapes from tools/glyphs.json, so it looks the same on
+A few parts move a little (see MOVES), with CSS only. Standard library only. Text is drawn as shapes from tools/glyphs.json, so it looks the same on
 every device. The logos in tools/logos are the originals, from Devicon (MIT), Iconify, Lobe Icons
 and the projects themselves; "dark" ones swap near-black for white. They are trademarks of their
 owners, and tools with no logo show the name only. Each image comes in light and dark, wide and narrow (phones). If you change words
@@ -199,10 +199,43 @@ def gutter(across, along) -> float:
     return GUTTER * math.hypot(across, along) / along
 
 
+MOVES = {  # class: (animation, keyframes, anything else). Without them every picture is complete, just still.
+    "twinkle": ("3.6s ease-in-out infinite", "50%{opacity:.1;transform:scale(.45)}", "transform-box:fill-box;transform-origin:center"),
+    "glint": ("4s ease-in-out infinite", "50%{opacity:.1;transform:translateX(9px)}", ""),
+    "shoot": ("11s ease-in infinite", "0%,80%{opacity:0;transform:none}83%{opacity:1}90%,100%{opacity:0;transform:translate(-100px,45px)}", ""),
+    "roll": ("60s linear infinite", "to{transform:rotate(360deg)}", ""),
+    "fill": ("9s cubic-bezier(.2,.7,.2,1) infinite", "0%{transform:scaleX(0)}16%,95%{transform:none}100%{transform:scaleX(0)}", "transform-box:fill-box;transform-origin:left"),
+    "bob": ("4.5s ease-in-out infinite", "50%{transform:translateY(-6px)}", ""),
+    "scan": ("9s linear infinite", "0%{opacity:0;transform:none}4%,34%{opacity:1}38%,100%{opacity:0;transform:translateY(345px)}", ""),
+    "found": ("9s ease-out infinite", "0%,24%{opacity:0}38%,95%{opacity:1}100%{opacity:0}", ""),
+    "nudge": ("2.8s ease-in-out infinite", "50%{transform:translate(2.5px,-2.5px)}", ""),
+}
+
+
+def move(s: str, name: str, delay: float = 0) -> str:
+    return G(s, class_=name, **({"style": f"animation-delay:{delay}s"} if delay else {}))
+
+
+def motion(body) -> str:
+    """The styles for the moves a picture uses, only for people who have not turned animation off."""
+    css = "".join(f"@keyframes {k}{{{frames}}}.{k}{{animation:{k} {how};{more}}}" for k, (how, frames, more) in MOVES.items() if f'class="{k}"' in body)
+    return f"<style>@media (prefers-reduced-motion:no-preference){{{css}}}</style>" if css else ""
+
+
+def night(stars, glints, shot=None) -> str:
+    """Stars that twinkle, moonlight that moves on the water and now and then a shooting star."""
+    s = "".join(move(P(f"M{x} {y - q}Q{x} {y} {x + q} {y}Q{x} {y} {x} {y + q}Q{x} {y} {x - q} {y}Q{x} {y} {x} {y - q}Z", PAPER), "twinkle", -i * 1.3) for i, (x, y, q) in enumerate(stars))
+    s += "".join(move(P(f"M{x} {y}h{w}", stroke=PAPER, stroke_width=2, stroke_linecap="round"), "glint", -i * .9) for i, (x, y, w) in enumerate(glints))
+    if shot:
+        x, y = shot
+        s += G(P(f"M{x} {y}l62-28l-60 31Z", PAPER), class_="shoot", opacity=0)
+    return s
+
+
 def svg(w, h, body, label) -> str:
     h = round(h) + GAP
     out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{escape(label)}">'
-           f"<defs>{''.join(_defs)}</defs>{body}</svg>\n")
+           f"{motion(body)}<defs>{''.join(_defs)}</defs>{body}</svg>\n")
     _defs.clear()
     _glyphs.clear()
     _uid[0] = 0
@@ -263,7 +296,7 @@ def picture(file, x, y, w, h) -> str:
 
 
 def arrow(x, y) -> str:
-    return P(f"M{n(x)} {n(y)}l11-11m-9 0h9v9", stroke=T["acc"], stroke_width=2.4)
+    return move(P(f"M{n(x)} {n(y)}l11-11m-9 0h9v9", stroke=T["acc"], stroke_width=2.4), "nudge")
 
 # ---------------------------------------------------------------- drawings
 
@@ -273,15 +306,17 @@ def art_tyode(_nar=False) -> str:
     dist = lambda x, y: math.hypot(x - cx, y - cy)
     s = tone(0, 0, 480, 330, lambda x, y: .75 * (1 - (dist(x, y) - R) / 190), DEEP, 10)
     s += burst(cx, cy, R + 30, 620, 60, 8, INK, 16, -1.75, .1) + dot(cx, cy, R, INK)
-    for i in range(-40, 7):  # tread blocks and grooves
+    turn = lambda part: G(move(G(part, transform=f"translate({-cx} {-cy})"), "roll"), transform=f"translate({cx} {cy})")
+    tread = ""
+    for i in range(120):  # tread blocks and grooves
         a = 2 * math.pi * i / 120
         p = lambda r, da: (cx + math.cos(a + da) * r, cy + math.sin(a + da) * r)
-        s += P(poly([p(R + 14, .006), p(R + 14, .034), p(R - 2, .04), p(R - 2, 0)]), INK)
-        s += P(poly([p(R - 8, .006), p(R - 8, .02), p(R - 25, .042), p(R - 44, .026), p(R - 44, .012), p(R - 25, .028)]), PAPER)
-    s += dot(cx, cy, R - 54, "none", stroke=PAPER, stroke_width=3) + dot(cx, cy, R - 62, "none", stroke=PAPER, stroke_width=1.4)
+        tread += P(poly([p(R + 14, .006), p(R + 14, .034), p(R - 2, .04), p(R - 2, 0)]), INK)
+        tread += P(poly([p(R - 8, .006), p(R - 8, .02), p(R - 25, .042), p(R - 44, .026), p(R - 44, .012), p(R - 25, .028)]), PAPER)
+    s += turn(tread) + dot(cx, cy, R - 54, "none", stroke=PAPER, stroke_width=3) + dot(cx, cy, R - 62, "none", stroke=PAPER, stroke_width=1.4)
     s += tone(0, 0, 480, 330, lambda x, y: .55 * max(0, (x - cx + 60) / 220) if R - 128 < dist(x, y) < R - 68 else 0, PAPER, 7)
     s += dot(cx, cy, R - 132, PAPER) + dot(cx, cy, R - 150, MAUVE)
-    return s + "".join(dot(cx + math.cos(a) * (R - 190), cy + math.sin(a) * (R - 190), 17, INK) for a in (-2.2, -1.45, -.7, .05))
+    return s + turn("".join(dot(cx + math.cos(a) * (R - 190), cy + math.sin(a) * (R - 190), 17, INK) for a in (i * math.pi / 4 - 1.45 for i in range(8))))
 
 
 def slab(x, y, w, h, r, fill, **k) -> str:
@@ -298,10 +333,11 @@ def phone(rows) -> str:
     s += slab(-105, 13, 210, 414, 19, PAPER) + slab(-26, 21, 52, 9, 4, INK) + picture("sarungal-logo.png", -66, 34, 132, 68)
     for i, (course, chance) in enumerate((("Physical Science", 0.98), ("Industrial Statistics", 0.91), ("Transport & Logistics", 0.15), ("Engineering", 0.05))[:rows]):
         y = 221 + i * 41
-        s += text(course, -86, y, 19, "b", INK) + slab(-86, y + 8, 172, 10, 5, ASH) + slab(-86, y + 8, round(172 * chance), 10, 5, MAUVE)
-    s += slab(-143, 126, 300, 70, 14, INK) + slab(-150, 118, 300, 70, 14, "#fffaf3", stroke=INK, stroke_width=4)
-    s += dot(-114, 153, 20, PLUM) + P("M-123 153l7 8l12-15", stroke=PAPER, stroke_width=5, stroke_linecap="round", stroke_linejoin="round")
-    return s + text("Computer Science", -82, 149, 23, "b", INK) + slab(-82, 160, 212, 12, 6, ASH) + slab(-82, 160, 201, 12, 6, PLUM)
+        s += text(course, -86, y, 19, "b", INK) + slab(-86, y + 8, 172, 10, 5, ASH) + move(slab(-86, y + 8, round(172 * chance), 10, 5, MAUVE), "fill", round(.25 + i * .2, 2))
+    top = slab(-143, 126, 300, 70, 14, INK) + slab(-150, 118, 300, 70, 14, "#fffaf3", stroke=INK, stroke_width=4)
+    top += dot(-114, 153, 20, PLUM) + P("M-123 153l7 8l12-15", stroke=PAPER, stroke_width=5, stroke_linecap="round", stroke_linejoin="round")
+    top += text("Computer Science", -82, 149, 23, "b", INK) + slab(-82, 160, 212, 12, 6, ASH) + move(slab(-82, 160, 201, 12, 6, PLUM), "fill")
+    return s + move(top, "bob")
 
 
 def art_sarungal(nar=False) -> str:
@@ -351,8 +387,9 @@ def art_msi(_nar=False) -> str:
         x, y = ox + i * q, oy + j * q
         edges += "".join(d for near, d in (((i, j - 1), f"M{x} {y}h{q}"), ((i, j + 1), f"M{x} {y + q}h{q}"), ((i - 1, j), f"M{x} {y}v{q}"), ((i + 1, j), f"M{x + q} {y}v{q}")) if near not in hot)
     return (tissue(PLUM, "#6d4672", DEEP, INK) + P(grid, stroke=INK, stroke_width=1.2, stroke_opacity=.55)
-            + G(tissue("#e9c3b4", ROSE, PAPER, "#7d4a76") + P(grid, stroke=INK, stroke_width=1, stroke_opacity=.3), clip_path="url(#hot)")
-            + P(edges, stroke=PAPER, stroke_width=4, stroke_linecap="square"))
+            + move(G(tissue("#e9c3b4", ROSE, PAPER, "#7d4a76") + P(grid, stroke=INK, stroke_width=1, stroke_opacity=.3), clip_path="url(#hot)")
+            + P(edges, stroke=PAPER, stroke_width=4, stroke_linecap="square"), "found")
+            + G(box(-5, -34, 490, 34, ROSE).replace("/>", ' fill-opacity=".25"/>') + box(-5, -3, 490, 3, PAPER), class_="scan", opacity=0))
 
 # ---------------------------------------------------------------- the page
 
@@ -362,10 +399,10 @@ def hero(nar):
     if nar:
         s = fit("DANANJI", MARGIN, 122, 400, fill=PAPER) + fit("SENDANAYAKE", MARGIN, 199, 400, fill=PAPER)
         s += text(ROLE, MARGIN, 236, 20, "b", PAPER) + text(PLACE, MARGIN, 263, 20, "s", ASH)
-        return svg(480, 592, panel([(2, 2), (478, 2), (478, 272), (2, 302)], s, INK) + panel([(2, 302 + gutter(30, 476)), (478, 272 + gutter(30, 476)), (478, 590), (2, 590)], picture("moonrise.png", 0, 280, 480, 318)), label)
+        return svg(480, 592, panel([(2, 2), (478, 2), (478, 272), (2, 302)], s, INK) + panel([(2, 302 + gutter(30, 476)), (478, 272 + gutter(30, 476)), (478, 590), (2, 590)], picture("moonrise.png", 0, 280, 480, 318) + night([(236, 345, 8), (42, 384, 7), (238, 412, 6)], [(118, 546, 40), (104, 560, 52), (126, 574, 34)])), label)
     s = fit("DANANJI", 40, 169, 556, fill=PAPER) + fit("SENDANAYAKE", 40, 271, 556, fill=PAPER)
     s += text(ROLE, 40, 325, 25, "b", PAPER) + text(PLACE, 40, 357, 25, "s", ASH)
-    return svg(1200, 404, panel([(2, 2), (706, 2), (606, 402), (2, 402)], s, INK) + panel([(706 + gutter(100, 400), 2), (1198, 2), (1198, 402), (606 + gutter(100, 400), 402)], picture("moonrise.png", 598, 0, 612, 404)), label)
+    return svg(1200, 404, panel([(2, 2), (706, 2), (606, 402), (2, 402)], s, INK) + panel([(706 + gutter(100, 400), 2), (1198, 2), (1198, 402), (606 + gutter(100, 400), 402)], picture("moonrise.png", 598, 0, 612, 404) + night([(738, 48, 8), (884, 58, 10), (926, 128, 7), (868, 176, 6), (1166, 34, 7)], [(752, 346, 50), (736, 362, 66), (762, 380, 44)], (950, 20))), label)
 
 
 def link(label, right):
@@ -503,8 +540,8 @@ def contact(nar):
     if nar:
         s, y = block(fill_lines(CONTACT, 20.5, 400), MARGIN, 329, 20.5, "s", ASH, 1.38)
         s = fit("LET'S TALK", MARGIN, 306, 316, fill=PAPER) + s + fit(EMAIL, MARGIN, y + 46, 400, "b", PAPER) + box(MARGIN, y + 57, 400, 3, ROSE)
-        return svg(480, y + 98, panel([(2, 2), (478, 2), (478, 172), (2, 200)], picture("moonset-close.png", 0, 0, 480, 202)) + panel([(2, 200 + gutter(28, 476)), (478, 172 + gutter(28, 476)), (478, y + 96), (2, y + 96)], s, INK), label)
-    s = picture("moonset.png", 0, 0, 1200, 272) + fit("LET'S TALK", 40, 112, 406, fill=PAPER)
+        return svg(480, y + 98, panel([(2, 2), (478, 2), (478, 172), (2, 200)], picture("moonset-close.png", 0, 0, 480, 202) + night([(64, 46, 7), (152, 82, 6), (224, 38, 8), (372, 36, 6)], [], (250, 24))) + panel([(2, 200 + gutter(28, 476)), (478, 172 + gutter(28, 476)), (478, y + 96), (2, y + 96)], s, INK), label)
+    s = picture("moonset.png", 0, 0, 1200, 272) + night([(560, 42, 8), (704, 84, 7), (836, 44, 9), (1078, 36, 7)], [(938, 238, 56), (926, 250, 74)], (880, 22)) + fit("LET'S TALK", 40, 112, 406, fill=PAPER)
     s += text(CONTACT, 40, 153, 21.4, "s", PAPER) + text(EMAIL, 40, 204, 32, "b", PAPER) + box(40, 215, width(EMAIL, 32, "b"), 3, ROSE)
     return svg(1200, 272, panel([(2, 2), (1198, 2), (1198, 270), (2, 270)], s), label)
 
