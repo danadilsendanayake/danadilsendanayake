@@ -1,860 +1,528 @@
 #!/usr/bin/env python3
-"""Render every image in the profile README.
+"""Draw every image in the profile README, laid out like a printed manga page.
 
-Look: Apple "Pro". Black stages, titanium (silver) headlines with a slow sheen, one
-electric-purple accent reserved for the number that matters, and motion that explains
-the work: the forecast draws itself, the attention map breathes, a signal runs down
-the tire trace. Cards are black in both GitHub themes (they are the artwork); the
-section titles and buttons have light and dark versions, picked with <picture>.
+    python tools/build_assets.py
 
-    python tools/build_assets.py                 # static assets (+ activity if GITHUB_TOKEN is set)
-    python tools/build_assets.py --sample DIR    # also write a fake activity card into DIR, for previews
-
-Standard library only. .github/workflows/activity.yml reruns this with a token so the
-activity card stays current; every other file comes out byte-identical.
+Slanted panels lock together down the page, shaded with real screentone dots. The skies in
+tools/art were drawn by tools/draw_sky.py in the same six colours used here.
+Standard library only. Text is drawn as shapes from tools/glyphs.json, so it looks the same on
+every device. The logos in tools/logos are the originals, from Devicon (MIT), Iconify, Lobe Icons
+and the projects themselves; "dark" ones swap near-black for white. They are trademarks of their
+owners, and tools with no logo show the name only. Each image comes in light and dark, wide and narrow (phones). If you change words
+here, change the matching alt text in README.md.
 """
 from __future__ import annotations
 
-import argparse
 import base64
-import datetime as dt
 import json
 import math
-import os
 import random
-import sys
-import urllib.request
 from html import escape
 from pathlib import Path
 
-USER = "danadilsendanayake"
-ASSETS = Path(__file__).resolve().parent.parent / "assets"
+HERE = Path(__file__).resolve().parent
+ASSETS = HERE.parent / "assets"
 
-FONT = ("-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', "
-        "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif")
+# ---------------------------------------------------------------- content
 
-# ---------------------------------------------------------------- tokens
-# Every card is drawn twice: once for GitHub's light theme, once for dark. use(theme) swaps these.
-THEME = {
-    "light": dict(  # white card, ink type, one lavender-purple accent
-        STAGE='#ffffff',
-        ground=('#ffffff', '#ffffff'),
-        line=('#000', 0.08),
-        panel=('#fff', 0.95, 0.85),
-        chip=('#f4f1fb', 1),
-        tile=('#fff', 1, 0.95),
-        bubble='#f7f5fc',
-        bold=False,
-        TXT='#1d1d1f',
-        SUB='#6e6e73',
-        ACC='#6e4bd8',
-        ACC_HI='#e9e2fd',
-        LIVE='#28a745',
-        dot=('#1d1d1f', 0),
-        ti=('#1d1d1f', '#1d1d1f'),
-        pg=('#6e4bd8', '#6e4bd8', '#6e4bd8'),
-        sheen=('#ffffff', 0),
-        ink2='#424245',
-        muted='#8a8496',
-        btn='#1d1d1f',
-        btn_text='#ffffff',
-        rows=('#6e4bd8', '#8a63f0', '#5a3cc0'),
-        ring=('#6e4bd8', '#6e4bd8', '#6e4bd8'),
-    ),
-    "dark": dict(  # graphite card, white type, soft lavender accent
-        STAGE='#161618',
-        ground=('#1a1a1d', '#1a1a1d'),
-        line=('#fff', 0.09),
-        panel=('#fff', 0.06, 0.03),
-        chip=('#fff', 0.07),
-        tile=('#fff', 0.06, 0.03),
-        bubble='#232027',
-        bold=False,
-        TXT='#f5f5f7',
-        SUB='#b4aec4',
-        ACC='#b9a3ff',
-        ACC_HI='#e9e2fd',
-        LIVE='#30d158',
-        dot=('#ffffff', 0),
-        ti=('#ffffff', '#ffffff'),
-        pg=('#b9a3ff', '#b9a3ff', '#b9a3ff'),
-        sheen=('#ffffff', 0),
-        ink2='#d6d1e3',
-        muted='#8f899e',
-        btn='#f5f5f7',
-        btn_text='#1d1d1f',
-        rows=('#b9a3ff', '#d2c4ff', '#9f86ff'),
-        ring=('#b9a3ff', '#b9a3ff', '#b9a3ff'),
-    ),
-    "bold_light": dict(  # every card in GitHub's light theme: white, a lavender gradient glow, frosted glass
-        STAGE="#fbfaff", TXT="#1d1d1f", SUB="#6e6e73", ACC="#7c3aed", ACC_HI="#ede9fe", LIVE="#28a745",
-        ground=("#ffffff", "#f8f5ff", "#efe9ff"), dot=("#000000", 0), ti=("#1d1d1f", "#3a3a3c"),
-        pg=("#1d1d1f", "#7c3aed", "#a78bfa"), sheen=("#ffffff", 0), line=("#7c3aed", .14),
-        panel=("#fff", .72, .5), chip=("#fff", .7), tile=("#fff", .75, .55), ink2="#424245",
-        muted="#86868b", btn="#7c3aed", btn_text="#ffffff", bubble="rgba(255,255,255,0.6)",
-        rows=("#7c3aed", "#6d28d9", "#8b5cf6"), ring=("#7c3aed", "#c4b5fd", "#4f46e5"),
-        blobs=(("#a78bfa", .55), ("#ddd6fe", .8), ("#818cf8", .3)), bold=True,
-    ),
-    "bold": dict(  # every card in GitHub's dark theme: black, a lavender gradient glow, frosted glass
-        STAGE="#0a0a0c", TXT="#ffffff", SUB="#a9a6b4", ACC="#c4b5fd", ACC_HI="#ede9fe", LIVE="#30d158",
-        ground=("#09090b", "#100d16", "#1a1328"), dot=("#ffffff", 0), ti=("#ffffff", "#e4e0ee"),
-        pg=("#ffffff", "#ddd2ff", "#a78bfa"), sheen=("#ffffff", .3), line=("#fff", .12),
-        panel=("#fff", .11, .04), chip=("#fff", .08), tile=("#fff", .08, .04), ink2="#e4e0ee",
-        muted="#7d7a88", btn="#c4b5fd", btn_text="#140d24", bubble="rgba(255,255,255,0.06)",
-        rows=("#c4b5fd", "#ddd2ff", "#a78bfa"), ring=("#c4b5fd", "#ffffff", "#8b5cf6"),
-        blobs=(("#7c3aed", .55), ("#c4b5fd", .3), ("#4f46e5", .35)), bold=True,
-    ),
+ROLE, PLACE = "Second-year Computer Science undergraduate", "Colombo, Sri Lanka"
+EMAIL = "dananjisendanayake@gmail.com"
+ABOUT = ("I like models that hold up in the real world.",
+         "Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to.")
+WORK = {  # name, status, headline, detail, link text
+    "tyode": ("Tyode", "Site live, pilot planned", "A digital history for every tyre a factory makes.",
+              "Many tyre factories still keep records on paper, so tracing one faulty tyre can take days. "
+              "Tyode is built to do it in one scan, then use AI to help engineers find the likely cause.", "tyode.com"),
+    "sarungal": ("Sarungal", "Live", "Which university courses can I actually get into?",
+                 "Students in Sri Lanka enter their exam score and see their chance of getting into each of 260 state university courses. "
+                 "It learns from 9 years of official results and is tested on years it never saw.", "Visit the website"),
+    "msi": ("MSI from pathology", "Learning project", "Can AI spot a cancer's genetic type from a microscope slide?",
+            "That type, called MSI, helps doctors judge if immunotherapy could work. My model looks for it in routine slides, "
+            "learning from just one label per slide. On synthetic slides, 82% of the areas it focused on most were the right ones. "
+            "Real slide tests are in progress.", "See the code"),
+}
+TOOLKIT = [
+    ("Machine learning", "PyTorch, scikit-learn, LightGBM, Hugging Face, timm, LangGraph, Gemini API"),
+    ("Research methods", "Forecasting, calibration, multiple-instance learning, walk-forward validation"),
+    ("Data", "NumPy, pandas, Matplotlib, pdfplumber, PyMuPDF"),
+    ("Languages", "Python, Java, TypeScript, JavaScript, SQL, HTML, CSS"),
+    ("Backend", "FastAPI, Pydantic, Flask, Node.js, NestJS, Spring Boot"),
+    ("Frontend", "React, Next.js, Tailwind CSS, Three.js, JavaFX, PWAs"),
+    ("Databases", "PostgreSQL, MySQL, MariaDB, SQLite, Prisma"),
+    ("Cloud and tools", "Linux, Docker, Git, GitHub Actions, AWS EC2, pytest"),
+]
+ML_ENDS = "Data"  # a little extra space after this group sets the ML side apart from the building side
+CONTACT = "Got a hard problem or a messy dataset? I'd love to hear about it."
+
+# ---------------------------------------------------------------- drawing kit
+
+GLYPHS = json.loads((HERE / "glyphs.json").read_text(encoding="utf-8"))
+_defs: list[str] = []
+_uid = [0]
+_glyphs: set[str] = set()
+
+
+def n(v: float) -> str:
+    s = f"{v:.1f}"
+    return "0" if s in ("0.0", "-0.0") else s.rstrip("0").rstrip(".")
+
+
+def P(d: str, fill="none", **k) -> str:
+    return f'<path d="{d}" fill="{fill}"' + "".join(f' {a.strip("_").replace("_", "-")}="{v}"' for a, v in k.items()) + "/>"
+
+
+def G(s: str, **k) -> str:
+    return "<g" + "".join(f' {a.strip("_").replace("_", "-")}="{v}"' for a, v in k.items()) + f">{s}</g>"
+
+
+def at(s: str, x: float, y: float, k: float = 1, rot: float = 0, flip=False) -> str:
+    r = f" rotate({n(rot)})" if rot else ""
+    return f'<g transform="translate({n(x)} {n(y)}){r} scale({-k if flip else k:.3g} {k:.3g})">{s}</g>'
+
+
+def dot(x, y, r, fill, **k) -> str:
+    return f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{fill}"' + "".join(f' {a.strip("_").replace("_", "-")}="{v}"' for a, v in k.items()) + "/>"
+
+
+def width(s: str, size: float, face="s") -> float:
+    f = GLYPHS[face]
+    return sum(f["g"][c][0] + f["k"].get(s[i:i + 2], 0) for i, c in enumerate(s)) * size / f["em"]
+
+
+def text(s: str, x: float, y: float, size: float, face="s", fill=None, anchor="start") -> str:
+    f = GLYPHS[face]
+    k = size / f["em"]
+    x -= {"start": 0, "middle": .5, "end": 1}[anchor] * width(s, size, face)
+    pen, out = 0, ""
+    for i, c in enumerate(s):
+        adv, cmds = f["g"][c]
+        if cmds:
+            gid = f"{face}{ord(c)}"
+            if gid not in _glyphs:  # each letter is defined once per image, then reused
+                _glyphs.add(gid)
+                _defs.append(f'<path id="{gid}" d="{"".join(q[0] + " ".join(map(str, q[1:])) for q in cmds)}"/>')
+            out += f'<use href="#{gid}" x="{pen}"/>'
+        pen += adv + f["k"].get(s[i:i + 2], 0)
+    return f'<g fill="{fill or T["ink"]}" transform="translate({n(x)} {n(y)}) scale({k:.5f} {-k:.5f})">{out}</g>'
+
+
+def wrap(s: str, size: float, w: float, face="s") -> list[str]:
+    lines = [""]
+    for word in s.split():
+        trial = f"{lines[-1]} {word}".strip()
+        if lines[-1] and width(trial, size, face) > w:
+            lines.append(word)
+        else:
+            lines[-1] = trial
+    return lines
+
+
+def balanced(s, size, w, face="s") -> list[str]:
+    """Wrap to the same number of lines, but as evenly as possible, so no word is stranded."""
+    k = len(wrap(s, size, w, face))
+    while w > 60 and len(wrap(s, size, w - 8, face)) == k and max(width(q, size, face) for q in wrap(s, size, w - 8, face)) <= w - 8:
+        w -= 8
+    return wrap(s, size, w, face)
+
+
+def para(s, x, y, size, w, face="s", fill=None, lh=1.32, anchor="start") -> tuple[str, float]:
+    """Wrapped text. Returns the drawing and the baseline for whatever comes next."""
+    lines = balanced(s, size, w, face)
+    return "".join(text(ln, x, y + i * size * lh, size, face, fill, anchor) for i, ln in enumerate(lines)), y + len(lines) * size * lh
+
+
+# ---------------------------------------------------------------- colours
+
+INK, PAPER, PLUM, DEEP, MAUVE, ROSE, ASH = "#140f1a", "#f7ecdf", "#4c2f5c", "#2f1d3d", "#8a5f86", "#d9a8a4", "#c9b8c4"
+THEMES = {
+    "light": dict(ink="#17121c", sub="#5b525f", acc="#7d4a76", line="#17121c"),
+    "dark": dict(ink="#f4e9dd", sub="#b3a8b4", acc="#dba6a6", line="#f4e9dd"),
 }
 T: dict = {}
 
-
-def use(theme: str) -> None:
-    """Point the module-level colour names at one theme before drawing."""
-    T.clear()
-    T.update(THEME[theme])
-    globals().update({k: T[k] for k in ("STAGE", "TXT", "SUB", "ACC", "ACC_HI", "LIVE")})
+# ---------------------------------------------------------------- ink, panels and screentone
 
 
-use("light")
-
-PAGE = {  # things that sit directly on GitHub's page, outside a card
-    "light": dict(text="#1d1d1f", sub="#6e6e73", accent="#6d28d9", primary="#c4b5fd", primary_text="#140d24"),
-    "dark": dict(text="#f5f5f7", sub="#a1a1a6", accent="#c4b5fd", primary="#c4b5fd", primary_text="#140d24"),
-}
-
-W, HALF = 840, 412
-GAP = 16  # transparent space under each card so stacked images breathe
+def poly(pts) -> str:
+    return "M" + "L".join(f"{n(x)} {n(y)}" for x, y in pts) + "Z"
 
 
-# ---------------------------------------------------------------- primitives
-
-def svg(w, h, body, label, style="", defs="", gap=GAP) -> str:
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h + gap}" width="{w}" height="{h + gap}" '
-        f'role="img" aria-label="{escape(label)}" font-family="{escape(FONT)}">\n'
-        f"<style>text{{font-kerning:normal}}{style}"
-        f"@media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>\n"
-        f"<defs>{defs}</defs>\n{body}\n</svg>\n")
+def box(x, y, w, h, fill) -> str:
+    return P(f"M{n(x)} {n(y)}h{n(w)}v{n(h)}h{n(-w)}Z", fill)
 
 
-def text(x, y, s, size, fill, weight=400, anchor="start", ls=None, extra="") -> str:
-    ls = ls if ls is not None else (-0.025 * size if size >= 24 else -0.005 * size)
-    return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
-            f'text-anchor="{anchor}" letter-spacing="{ls:.2f}" {extra}>{escape(s)}</text>')
+def uid(prefix) -> str:
+    _uid[0] += 1
+    return f"{prefix}{_uid[0]}"
 
 
-def measure(s: str, size: float) -> float:
-    """Rough advance width for system sans: narrow, regular and wide glyph classes."""
-    narrow, wide = set("iljtfr.,-'|!I ()"), set("mwMW@%")
-    return size * sum(0.30 if c in narrow else 0.84 if c in wide else 0.66 if c.isupper() else 0.55 for c in s)
+def panel(pts, inner, bg=None) -> str:
+    """A manga panel: a straight-sided shape with its drawing clipped inside."""
+    i = uid("p")
+    _defs.append(f'<clipPath id="{i}"><path d="{poly(pts)}"/></clipPath>')
+    return G((P(poly(pts), bg) if bg else "") + inner, clip_path=f"url(#{i})") + P(poly(pts), stroke=T["line"], stroke_width=3.5)
 
 
-def wrap(s: str, size: float, width: float) -> list[str]:
-    lines, cur = [], ""
-    for word in s.split():
-        nxt = f"{cur} {word}".strip()
-        if cur and measure(nxt, size) > width:
-            lines.append(cur)
-            cur = word
-        else:
-            cur = nxt
-    return lines + ([cur] if cur else [])
+def tone(x0, y0, x1, y1, f, colour, pitch=9) -> str:
+    """Screentone: a 45 degree dot screen where f(x, y) from 0 to 1 sets the dot size."""
+    d, j, y = "", 0, y0
+    while y < y1:
+        x = x0 + (pitch / 2 if j % 2 else 0)
+        while x < x1:
+            r = min(.78, max(0, f(x, y)) ** .5 * .78) * pitch / 1.42
+            if r > .55:
+                d += f"M{n(x - r)} {n(y)}a{n(r)} {n(r)} 0 1 0 {n(2 * r)} 0a{n(r)} {n(r)} 0 1 0 {n(-2 * r)} 0"
+            x += pitch
+        y += pitch / 2
+        j += 1
+    return P(d, colour)
 
 
-def para(x, y, s, size, fill, width, lh=1.4, weight=400) -> str:
-    return "\n".join(text(x, y + i * size * lh, line, size, fill, weight)
-                     for i, line in enumerate(wrap(s, size, width)))
+def burst(cx, cy, r0, r1, count, seed, colour, w, a0=0.0, a1=2 * math.pi) -> str:
+    """Focus lines, tapering towards the centre."""
+    r, d = random.Random(seed), ""
+    for i in range(count):
+        a = a0 + (a1 - a0) * (i + r.random()) / count
+        q, h = r0 * r.uniform(1, 1.7), r.uniform(.3, 1) * w / 2
+        c, s = math.cos(a), math.sin(a)
+        d += poly([(cx + c * q, cy + s * q), (cx + c * r1 - s * h, cy + s * r1 + c * h), (cx + c * r1 + s * h, cy + s * r1 - c * h)])
+    return P(d, colour)
 
 
-def metal(x, y, s, size, weight=700, anchor="start", sheen=True) -> str:
-    """Titanium headline: silver gradient, with a light sweep passing over it."""
-    out = text(x, y, s, size, "url(#ti)", weight, anchor)
-    if sheen:
-        out += text(x, y, s, size, "url(#sh)", weight, anchor)
+GAP = 14  # clear space under every image
+MARGIN = 40  # where text starts and ends in every section, so its edges line up down the page
+GUTTER = GAP + 4  # between the border lines of two panels, whichever way they slant (each sits 2 from its image edge)
+
+
+def gutter(across, along) -> float:
+    """How far to move a slanted border sideways so the gap, measured square to it, is GUTTER."""
+    return GUTTER * math.hypot(across, along) / along
+
+
+def svg(w, h, body, label) -> str:
+    h = round(h) + GAP
+    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{escape(label)}">'
+           f"<defs>{''.join(_defs)}</defs>{body}</svg>\n")
+    _defs.clear()
+    _glyphs.clear()
+    _uid[0] = 0
     return out
 
 
-def stage(w, h, spot=(0.85, -0.1), r=28, sweep_to=None) -> tuple[str, str]:
-    """Card ground. Plain: clean surface, faint dot grid, hairline edge. Bold: midnight-to-electric
-    gradient with a blueprint grid and one crisp light streak. Returns (defs, body)."""
-    sx, sy = spot
-    sweep_to = sweep_to or w
-    g = T["ground"]
-    if T["bold"]:
-        ground = (f'<linearGradient id="ground" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{g[0]}"/>'
-                  f'<stop offset=".55" stop-color="{g[1]}"/><stop offset="1" stop-color="{g[2]}"/></linearGradient>')
-    else:
-        ground = (f'<linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{g[0]}"/>'
-                  f'<stop offset="1" stop-color="{g[1]}"/></linearGradient>')
-    defs = (
-        f'<clipPath id="clip"><rect width="{w}" height="{h}" rx="{r}"/></clipPath>' + ground +
-        f'<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="60"/></filter>' +
-        f'<radialGradient id="fade" cx="{sx}" cy="{max(sy, 0)}" r="0.95">'
-        f'<stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>'
-        f'<mask id="fm"><rect width="{w}" height="{h}" fill="url(#fade)"/></mask>'
-        f'<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">'
-        f'<circle cx="1.5" cy="1.5" r="1" fill="{T["dot"][0]}" fill-opacity="{T["dot"][1]}"/></pattern>'
-        f'<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">'
-        f'<path d="M32 0H0V32" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1"/></pattern>'
-        f'<radialGradient id="hot" cx="{sx}" cy="{max(sy, 0)}" r=".6"><stop offset="0" stop-color="{T["ACC"]}" stop-opacity=".35"/>'
-        f'<stop offset="1" stop-color="{T["ACC"]}" stop-opacity="0"/></radialGradient>'
-        f'<linearGradient id="streak" x1="0" x2="1"><stop offset="0" stop-color="{T["ACC"]}" stop-opacity="0"/>'
-        f'<stop offset=".5" stop-color="{T["ACC"]}" stop-opacity=".9"/><stop offset="1" stop-color="{T["ACC"]}" stop-opacity="0"/></linearGradient>'
-        f'<linearGradient id="ti" x1="0" y1="0" x2="0" y2="1">'
-        f'<stop offset="0" stop-color="{T["ti"][0]}"/><stop offset="1" stop-color="{T["ti"][1]}"/></linearGradient>'
-        f'<linearGradient id="pg" x1="0" y1="0" x2="1" y2="0">'
-        f'<stop offset="0" stop-color="{T["pg"][0]}"/><stop offset=".55" stop-color="{T["pg"][1]}"/>'
-        f'<stop offset="1" stop-color="{T["pg"][2]}"/></linearGradient>'
-        f'<linearGradient id="sh" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="180" y2="0">'
-        f'<stop offset="0" stop-color="{T["sheen"][0]}" stop-opacity="0"/><stop offset=".5" stop-color="{T["sheen"][0]}" stop-opacity="{T["sheen"][1]}"/>'
-        f'<stop offset="1" stop-color="{T["sheen"][0]}" stop-opacity="0"/>'
-        f'<animateTransform attributeName="gradientTransform" type="translate" values="-240 0;{sweep_to + 60} 0;{sweep_to + 60} 0" '
-        f'keyTimes="0;.35;1" dur="7s" begin="1.2s" repeatCount="indefinite"/></linearGradient>'
-    )
-    if T["bold"]:
-        (c1, o1), (c2, o2), (c3, o3) = T["blobs"]
-        cx, cy = sx * w, max(sy, 0) * h
-        texture = (f'<g class="breathe" filter="url(#soft)">'
-                   f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="{w * .3:.0f}" ry="{h * .5:.0f}" fill="{c1}" opacity="{o1}"/>'
-                   f'<ellipse cx="{cx - w * .2:.0f}" cy="{cy + h * .45:.0f}" rx="{w * .2:.0f}" ry="{h * .3:.0f}" fill="{c3}" opacity="{o3}"/>'
-                   f'<ellipse cx="{cx + w * .04:.0f}" cy="{cy + h * .25:.0f}" rx="{w * .12:.0f}" ry="{h * .22:.0f}" fill="{c2}" opacity="{o2}"/></g>')
-    else:
-        texture = ""
-    body = (
-        f'<g clip-path="url(#clip)"><rect width="{w}" height="{h}" fill="url(#ground)"/>{texture}</g>'
-        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="{r - .5}" fill="none" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>'
-    )
-    return defs, body
+def fit(s, x, y, w, face="h", fill=None) -> str:
+    """Text sized so its ink, not its side spacing, fills a given width exactly."""
+    f = GLYPHS[face]
+    xs = lambda c: [v for q in f["g"][c][1] for v in q[1:][0::2]]
+    left, right = min(xs(s[0])), f["g"][s[-1]][0] - max(xs(s[-1]))
+    k = w / (width(s, f["em"], face) - left - right)
+    return text(s, x - left * k, y, k * f["em"], face, fill)
 
 
-# Resting state is the finished drawing; animations run *from* hidden, so reduced motion still shows everything.
-BASE_CSS = (".breathe{animation:br 9s ease-in-out infinite}@keyframes br{50%{opacity:.7}}"
-            ".draw{stroke-dasharray:1;animation:draw 1.8s .3s cubic-bezier(.65,0,.35,1) both}"
-            "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
-            ".late{animation:in .8s ease-out both}@keyframes in{from{opacity:0}}")
+LINKEDIN = "M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"  # from Simple Icons (CC0)
+LOGOS = {f.stem: f.read_bytes() for f in (HERE / "logos").glob("*.svg")}
 
 
-def label(x, y, s, size=13, fill=SUB, anchor="start") -> str:
-    return text(x, y, s, size, fill, 600, anchor, ls=0)
+def logo(name, x, y, size) -> str:
+    data = base64.b64encode(LOGOS.get(f"{name} {T['theme']}", LOGOS[name])).decode()
+    return f'<image x="{n(x)}" y="{n(y)}" width="{n(size)}" height="{n(size)}" href="data:image/svg+xml;base64,{data}"/>'
 
 
-def chips(x, y, items, size=12.5) -> str:
-    out = []
-    for it in items:
-        w = measure(it, size) + 24
-        out.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="26" rx="13" fill="{T["chip"][0]}" fill-opacity="{T["chip"][1]}" '
-                   f'stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
-        out.append(text(x + 12, y + 17.5, it, size, TXT, 500, ls=0))
-        x += w + 6
-    return "".join(out)
+def tools_row(items, x, y, size, w, lh, colour) -> tuple[str, float]:
+    """Tool names, each after its logo when it has one. Returns the next free baseline."""
+    if not any(i in LOGOS for i in items.split(", ")):
+        a, end = para(items, x, y, size, w, "s", colour, lh / size)
+        return a, end
+    space = size * 1.05
+    size_of = lambda item: (size * 1.5 if item in LOGOS else 0) + width(item, size)
+    names = items.split(", ")
+    length = lambda row: sum(size_of(i) + space for i in row) - space
+
+    def splits(rest, k):
+        """Every way to cut the tools into k lines that fit, with no tool alone on a line."""
+        if k == 1:
+            return [[rest]] if length(rest) <= w else []
+        return [[rest[:i]] + tail for i in range(2, len(rest) - 1) if length(rest[:i]) <= w for tail in splits(rest[i:], k - 1)]
+    options = next(o for o in (splits(names, k) for k in range(1, len(names))) if o)  # as few lines as possible
+    rows = min(options, key=lambda o: max(map(length, o)))  # and as even as possible
+    s = ""
+    for row in rows:
+        at_x = x
+        for item in row:
+            if item in LOGOS:
+                s += logo(item, at_x, y - size * .96, size * 1.2)
+            s += text(item, at_x + size_of(item) - width(item, size), y, size, "s", colour)
+            at_x += size_of(item) + space
+        y += lh
+    return s, y
 
 
-def stat(x, y, big, small, width, accent=False, size=38) -> str:
-    big_svg = (text(x, y, big, size, ACC, 700) if accent else metal(x, y, big, size, sheen=False))
-    return big_svg + para(x, y + 24, small, 13, SUB, width, lh=1.35)
+def picture(file, x, y, w, h) -> str:
+    kind = "png" if file.endswith(".png") else "jpeg"
+    data = base64.b64encode((HERE / "art" / file).read_bytes()).decode()
+    return f'<image x="{n(x)}" y="{n(y)}" width="{n(w)}" height="{n(h)}" preserveAspectRatio="xMidYMid slice" href="data:image/{kind};base64,{data}"/>'
 
 
-# ---------------------------------------------------------------- hero
+def arrow(x, y) -> str:
+    return P(f"M{n(x)} {n(y)}l11-11m-9 0h9v9", stroke=T["acc"], stroke_width=2.4)
 
-# The tagline is "I ask computers difficult questions", so the panel shows the questions,
-# one at a time, and the work that is answering each. Siri-style: the question reveals inside a
-# glowing bubble, the answer rises in under it, carousel dots keep count.
-QUESTIONS = [  # (what I'm doing, the question, the project answering it, one line on how, status, status colour key)
-    ("Building", "Will this forecast still hold next year?",
-     "Sarungal", "University admission odds, tested on years it never saw.", "Live", "LIVE"),
-    ("Learning", "Can a model learn from a whole slide with just one label?",
-     "MSI from pathology", "Multiple-instance learning on whole-slide images, with no pixel annotations.",
-     "Learning project", "ACC"),
-    ("Leading", "What do a factory's sensors know about a failed tyre?",
-     "Tyode", "Designed to trace machine and sensor data to every tyre.", "Pilot planned", "ACC"),
-]
-CYCLE = 18  # seconds for all three questions: six each, time to read
+# ---------------------------------------------------------------- drawings
 
 
-HERO_LINE = "Messy data, few labels, noisy sensors. That's the kind of problem I keep coming back to."
+def art_tyode(_nar=False) -> str:
+    cx, cy, R = 120, 330, 300
+    dist = lambda x, y: math.hypot(x - cx, y - cy)
+    s = tone(0, 0, 480, 330, lambda x, y: .75 * (1 - (dist(x, y) - R) / 190), DEEP, 10)
+    s += burst(cx, cy, R + 30, 620, 60, 8, INK, 16, -1.75, .1) + dot(cx, cy, R, INK)
+    for i in range(-40, 7):  # tread blocks and grooves
+        a = 2 * math.pi * i / 120
+        p = lambda r, da: (cx + math.cos(a + da) * r, cy + math.sin(a + da) * r)
+        s += P(poly([p(R + 14, .006), p(R + 14, .034), p(R - 2, .04), p(R - 2, 0)]), INK)
+        s += P(poly([p(R - 8, .006), p(R - 8, .02), p(R - 25, .042), p(R - 44, .026), p(R - 44, .012), p(R - 25, .028)]), PAPER)
+    s += dot(cx, cy, R - 54, "none", stroke=PAPER, stroke_width=3) + dot(cx, cy, R - 62, "none", stroke=PAPER, stroke_width=1.4)
+    s += tone(0, 0, 480, 330, lambda x, y: .55 * max(0, (x - cx + 60) / 220) if R - 128 < dist(x, y) < R - 68 else 0, PAPER, 7)
+    s += dot(cx, cy, R - 132, PAPER) + dot(cx, cy, R - 150, MAUVE)
+    return s + "".join(dot(cx + math.cos(a) * (R - 190), cy + math.sin(a) * (R - 190), 17, INK) for a in (-2.2, -1.45, -.7, .05))
 
 
-ROLE, PLACE = "2nd year Computer Science undergraduate", "Colombo, Sri Lanka"
+def slab(x, y, w, h, r, fill, **k) -> str:
+    """A box with round corners."""
+    return P(f"M{x + r} {y}h{w - 2 * r}a{r} {r} 0 0 1 {r} {r}v{h - 2 * r}a{r} {r} 0 0 1 {-r} {r}h{2 * r - w}a{r} {r} 0 0 1 {-r} {-r}v{2 * r - h}a{r} {r} 0 0 1 {r} {-r}Z", fill, **k)
 
 
-def hero() -> str:
-    h = 440
-    defs, bg = stage(W, h, spot=(0.82, 0.05), sweep_to=560)
-    gx, gy, gw, gh = 556, 44, 244, 352          # the question console, on glass
-    bx, by, bw, bh = gx + 16, gy + 62, gw - 32, 122   # question bubble
-    cxr, cyr = bx + bw / 2, by + bh / 2
-    ring = T["ring"]
-    defs += (f'<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{T["panel"][0]}" stop-opacity="{T["panel"][1]}"/>'
-             f'<stop offset="1" stop-color="{T["panel"][0]}" stop-opacity="{T["panel"][2]}"/></linearGradient>'
-             f'<linearGradient id="ring" gradientUnits="userSpaceOnUse" x1="{bx}" y1="{by}" x2="{bx + bw}" y2="{by + bh}">'
-             f'<stop offset="0" stop-color="{ring[0]}"/><stop offset=".5" stop-color="{ring[1]}"/><stop offset="1" stop-color="{ring[2]}"/>'
-             f'<animateTransform attributeName="gradientTransform" type="rotate" from="0 {cxr} {cyr}" to="360 {cxr} {cyr}" '
-             f'dur="6s" repeatCount="indefinite"/></linearGradient>'
-             )
-    bubble_fill = T["bubble"]
-    panel = [
-        f'<rect x="{gx}" y="{gy}" width="{gw}" height="{gh}" rx="22" fill="url(#glass)"/>',
-        text(gx + 20, gy + 38, "Right now", 15, TXT, 700, ls=-0.1),
-        text(gx + gw - 34, gy + 38, "live", 12, SUB, 500, "end", ls=0),
-        f'<circle cx="{gx + gw - 24}" cy="{gy + 34}" r="4" fill="{LIVE}"><animate attributeName="opacity" '
-        f'values="1;.25;1" dur="2.6s" repeatCount="indefinite"/></circle>',
-        # the bubble: soft halo + crisp gradient edge, both slowly turning
-        f'<rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="18" fill="{bubble_fill}" stroke="url(#ring)" stroke-width="1.5"/>',
-    ]
-    for i, (doing, q, name, how, status, key) in enumerate(QUESTIONS):
-        delay = i * CYCLE / len(QUESTIONS)
-        lines = wrap(q, 15, bw - 32)
-        qtext = "".join(text(bx + 16, by + 52 + j * 20, ln, 15, TXT, 600, ls=-0.15) for j, ln in enumerate(lines))
-        status_col = LIVE if key == "LIVE" else T["rows"][i]
-        ay = by + bh + 40
-        how_lines = wrap(how, 12.5, bw - 4)
-        how_svg = "".join(text(bx + 2, ay + 22 + j * 17, ln, 12.5, SUB, 400, ls=0)
-                          for j, ln in enumerate(how_lines))
-        sy = ay + 58 + (len(how_lines) - 2) * 17
-        panel.append(
-            f'<g class="q q{i}" style="animation-delay:{delay:.2f}s">'
-            + text(bx + 16, by + 28, doing, 11.5, T["rows"][i], 700, ls=0.3)
-            + f'<clipPath id="type{i}"><rect class="ty" style="animation-delay:{delay:.2f}s" x="{bx}" y="{by}" '
-              f'width="{bw}" height="{bh}"/></clipPath><g clip-path="url(#type{i})">{qtext}</g>'
-            + f'<g class="an" style="animation-delay:{delay:.2f}s">'
-            + f'<path d="M{bx + 4} {ay - 13}v7a4 4 0 0 0 4 4h6" fill="none" stroke="{SUB}" stroke-width="1.5" stroke-linecap="round"/>'
-            + text(bx + 20, ay, name, 17, TXT, 700, ls=-0.2) + how_svg
-            + f'<circle cx="{bx + 6}" cy="{sy}" r="3.5" fill="{status_col}"/>'
-            + text(bx + 16, sy + 4, status, 12, status_col, 600, ls=0) + "</g></g>")
-    # carousel dots
-    for i in range(len(QUESTIONS)):
-        x = gx + gw / 2 + (i - 1) * 14
-        panel.append(f'<circle cx="{x}" cy="{gy + gh - 22}" r="3.2" fill="{SUB}" fill-opacity=".35"/>')
-        panel.append(f'<circle class="q q{i}" style="animation-delay:{i * CYCLE / len(QUESTIONS):.2f}s" cx="{x}" '
-                     f'cy="{gy + gh - 22}" r="3.2" fill="{T["rows"][i]}"/>')
-    third = 100 / len(QUESTIONS)
-    css = (BASE_CSS
-           + f".q{{opacity:0;animation:cyc {CYCLE}s infinite}}.q0{{opacity:1}}"
-           f"@keyframes cyc{{0%{{opacity:0}}3%{{opacity:1}}{third - 3:.1f}%{{opacity:1}}{third:.1f}%{{opacity:0}}100%{{opacity:0}}}}"
-           f".ty{{transform-box:fill-box;transform-origin:left center;animation:ty {CYCLE}s infinite}}"
-           f"@keyframes ty{{0%{{transform:scaleX(0)}}12%{{transform:scaleX(1)}}100%{{transform:scaleX(1)}}}}"
-           f".an{{animation:an {CYCLE}s infinite}}"
-           f"@keyframes an{{0%,12%{{opacity:0;transform:translateY(6px)}}17%,100%{{opacity:1;transform:none}}}}")
-    body = [
-        bg,
-        metal(56, 112, "Dananji Sendanayake", 44),
-        # subtitle in two parts with a thin vertical rule between them
-        text(57, 146, ROLE, 15.5, ACC, 600, ls=0),
-        f'<line x1="{57 + measure(ROLE, 15.5) + 14:.1f}" x2="{57 + measure(ROLE, 15.5) + 14:.1f}" y1="133" y2="150" '
-        f'stroke="{ACC}" stroke-opacity=".55" stroke-width="1.2"/>',
-        text(57 + measure(ROLE, 15.5) + 26, 146, PLACE, 15.5, ACC, 600, ls=0),
-        text(56, 214, "I like models that", 34, TXT, 700),
-        text(56, 256, "hold up in the real world.", 34, "url(#pg)", 700),
-        para(56, 306, HERO_LINE, 15, T["ink2"], 450, lh=1.6),
-    ] + panel
-    qa = "; ".join(f"{q} {name}: {how} ({status.lower()})" for _, q, name, how, status, _ in QUESTIONS)
-    return svg(W, h, "\n".join(body),
-               "Dananji Sendanayake. 2nd year Computer Science undergraduate, Colombo, Sri Lanka. I like models that hold up in the real "
-               f"world. {HERO_LINE} Right now: {qa}.",
-               css, defs)
+def phone(rows) -> str:
+    """Sarungal on a phone, with the best match popping out. 0, 0 is the top middle.
+
+    Physical Science stream courses, with the chances Sarungal gives a Colombo student with a Z-score of 1.72.
+    """
+    s = slab(-108, 8, 236, 440, 30, INK) + slab(-118, 0, 236, 440, 30, INK, stroke=PAPER, stroke_width=3)
+    s += slab(-105, 13, 210, 414, 19, PAPER) + slab(-26, 21, 52, 9, 4, INK) + picture("sarungal-logo.png", -66, 34, 132, 68)
+    for i, (course, chance) in enumerate((("Physical Science", 0.98), ("Industrial Statistics", 0.91), ("Transport & Logistics", 0.15), ("Engineering", 0.05))[:rows]):
+        y = 221 + i * 41
+        s += text(course, -86, y, 19, "b", INK) + slab(-86, y + 8, 172, 10, 5, ASH) + slab(-86, y + 8, round(172 * chance), 10, 5, MAUVE)
+    s += slab(-143, 126, 300, 70, 14, INK) + slab(-150, 118, 300, 70, 14, "#fffaf3", stroke=INK, stroke_width=4)
+    s += dot(-114, 153, 20, PLUM) + P("M-123 153l7 8l12-15", stroke=PAPER, stroke_width=5, stroke_linecap="round", stroke_linejoin="round")
+    return s + text("Computer Science", -82, 149, 23, "b", INK) + slab(-82, 160, 212, 12, 6, ASH) + slab(-82, 160, 201, 12, 6, PLUM)
 
 
-# ---------------------------------------------------------------- page-level pieces (light + dark)
-
-def button(lbl: str, theme: str, primary=False, w=130) -> str:
-    p, h = PAGE[theme], 44
-    if primary:
-        body = (f'<rect width="{w}" height="{h}" rx="22" fill="{p["primary"]}"/>'
-                + text(w / 2, 28, lbl, 15, p["primary_text"], 600, "middle", ls=0))
-    else:
-        tw = measure(lbl, 15)
-        x = (w - tw - 12) / 2
-        body = (text(x, 28, lbl, 15, p["accent"], 500, ls=0)
-                + f'<path d="M{x + tw + 6:.1f} 18.5l4.5 4.5-4.5 4.5" fill="none" stroke="{p["accent"]}" '
-                  f'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')
-    return svg(w, h, body, lbl, gap=0)
+def art_sarungal(nar=False) -> str:
+    x, y, k = (240, 8, .6) if nar else (272, 12, .81)
+    s = box(-5, -5, 490, 350, ROSE) + tone(0, 0, 480, 340, lambda a, b: .8 * (math.hypot(a - x, b - 130) - 110) / 190, MAUVE, 10)
+    return s + burst(x, 130, 165, 480, 70, 5, PLUM, 13) + at(phone(2 if nar else 4), x, y, k, -6)  # only as many courses as fit whole
 
 
-def section(title: str, subtitle: str, theme: str) -> str:
-    p, h = PAGE[theme], 92
-    return svg(W, h, text(6, 50, title, 36, p["text"], 700) + text(6, 80, subtitle, 17, p["sub"]),
-               f"{title} {subtitle}", gap=0)
+def tissue(ground, cell, lumen, stroke) -> str:
+    """A stained slide up close: glands ringed with nuclei, and loose tissue between them."""
+    r, glands = random.Random(26), []
+    for _ in range(4000):
+        x, y, q = r.uniform(-20, 490), r.uniform(-20, 350), r.uniform(30, 62)
+        if all(math.hypot(x - a, y - b) > (q + c) * 1.06 + 5 for a, b, c, _ in glands):
+            glands.append((x, y, q, r.uniform(0, 6.28)))
+    edge = lambda g, a, k: g[2] * k * (1 + .13 * math.sin(2 * a + g[3]) + .07 * math.sin(3 * a - g[3] * 2) + .04 * math.sin(5 * a + g[3] * 3))
+    ring = lambda g, k, wob=0.0: poly([(g[0] + math.cos(a) * edge(g, a, k) * (1 + wob * math.sin(9 * a + g[3])), g[1] + math.sin(a) * edge(g, a, k) * (1 + wob * math.sin(9 * a + g[3]))) for a in (2 * math.pi * i / 60 for i in range(60))])
+    s, nuclei = box(-5, -5, 490, 350, ground), ""
+
+    def nucleus(x, y, a, long, short):
+        c, d = math.cos(a), math.sin(a)
+        return f"M{n(x - c * long)} {n(y - d * long)}A{n(long)} {n(short)} {n(math.degrees(a))} 1 0 {n(x + c * long)} {n(y + d * long)}A{n(long)} {n(short)} {n(math.degrees(a))} 1 0 {n(x - c * long)} {n(y - d * long)}"
+    for _ in range(1080):
+        x, y = r.uniform(-5, 485), r.uniform(-5, 345)
+        if all(math.hypot(x - g[0], y - g[1]) > edge(g, math.atan2(y - g[1], x - g[0]), 1) + 5 for g in glands):
+            nuclei += nucleus(x, y, math.sin(x / 60) + math.cos(y / 50) + r.uniform(-.3, .3), r.uniform(3, 5.5), r.uniform(1.2, 1.9))
+    walls = "".join(ring(g, 1) for g in glands)
+    for g in glands:
+        count = int(2 * math.pi * g[2] / 6.6)
+        for i in range(count):
+            a = 2 * math.pi * (i + r.uniform(-.2, .2)) / count
+            q = edge(g, a, 1) - r.uniform(7, 10)
+            nuclei += nucleus(g[0] + math.cos(a) * q, g[1] + math.sin(a) * q, a + r.uniform(-.2, .2), r.uniform(4, 5.6), r.uniform(1.9, 2.6))
+    s += P(walls, cell, stroke=stroke, stroke_width=1.6) + P("".join(ring(g, .46, .1) for g in glands), lumen, stroke=stroke, stroke_width=1)
+    return s + P(nuclei, INK)
 
 
-# ---------------------------------------------------------------- projects
+def art_msi(_nar=False) -> str:
+    """One label for the whole slide, so the model has to work out which tiles matter."""
+    q, ox, oy = 45, 12, 0
+    hot = {(4, 1): 1, (5, 1): 1, (4, 2): 1, (5, 2): 1, (3, 2): 1, (5, 3): 1, (6, 2): 1, (4, 3): 1, (1, 4): 1}
+    tile = lambda i, j: f"M{ox + i * q} {oy + j * q}h{q}v{q}h{-q}Z"
+    _defs.append(f'<clipPath id="hot"><path d="{"".join(tile(*k) for k in hot)}"/></clipPath>')
+    grid = "".join(f"M{ox + i * q}-5V345" for i in range(11)) + "".join(f"M-5 {oy + j * q}H490" for j in range(8))
+    edges = ""
+    for i, j in hot:
+        x, y = ox + i * q, oy + j * q
+        edges += "".join(d for near, d in (((i, j - 1), f"M{x} {y}h{q}"), ((i, j + 1), f"M{x} {y + q}h{q}"), ((i - 1, j), f"M{x} {y}v{q}"), ((i + 1, j), f"M{x + q} {y}v{q}")) if near not in hot)
+    return (tissue(PLUM, "#6d4672", DEEP, INK) + P(grid, stroke=INK, stroke_width=1.2, stroke_opacity=.55)
+            + G(tissue("#e9c3b4", ROSE, PAPER, "#7d4a76") + P(grid, stroke=INK, stroke_width=1, stroke_opacity=.3), clip_path="url(#hot)")
+            + P(edges, stroke=PAPER, stroke_width=4, stroke_linecap="square"))
 
-def sarungal() -> str:
-    h = 450
-    defs, bg = stage(W, h, spot=(0.9, 0.0), sweep_to=300)
-    x0, x1, ymid = 452, 796, 158
-    rng = random.Random(4)
-    hist, v = [], 0.0
-    for _ in range(11):
-        v += rng.uniform(-15, 15)
-        hist.append(v)
-    step = (x1 - x0) / 15
-    pts = [(x0 + i * step, ymid + hv) for i, hv in enumerate(hist)]
-    lx, ly = pts[-1]
-
-    def band(k_scale):
-        top = [(lx + k * step, ly - 20 * math.sqrt(k) * k_scale) for k in range(5)]
-        bot = [(lx + k * step, ly + 20 * math.sqrt(k) * k_scale) for k in range(5)]
-        return " ".join(f"{x:.1f},{y:.1f}" for x, y in top + bot[::-1])
-
-    defs += (f'<linearGradient id="bandg" x1="0" x2="1"><stop offset="0" stop-color="{ACC}" stop-opacity=".55"/>'
-             f'<stop offset="1" stop-color="{ACC}" stop-opacity=".12"/></linearGradient>'
-             f'<radialGradient id="glow"><stop offset="0" stop-color="{ACC_HI}" stop-opacity=".9"/>'
-             f'<stop offset="1" stop-color="{ACC}" stop-opacity="0"/></radialGradient>')
-    body = [
-        bg,
-        label(48, 66, "Live  ·  sarungal.website", 13, ACC),
-        metal(48, 116, "Sarungal", 48),
-        para(48, 154, "Which university course can I actually get into? Forecasts for every course and "
-             "district in Sri Lanka, with honest odds.", 16.5, SUB, 360),
-        chips(48, 222, ["Python", "PyMuPDF", "Offline PWA", "English / සිංහල"]),
-        # chart
-        f'<line x1="{x0}" x2="{x1}" y1="{ymid + 96}" y2="{ymid + 96}" stroke="#000" stroke-opacity=".12"/>',
-        f'<line x1="{lx:.1f}" x2="{lx:.1f}" y1="{ymid - 96}" y2="{ymid + 96}" stroke="#000" stroke-opacity=".18" stroke-dasharray="2 5"/>',
-        f'<polygon class="late" style="animation-delay:1.9s" points="{band(1.0)}" fill="url(#bandg)" fill-opacity=".45"/>',
-        f'<polygon class="late" style="animation-delay:1.9s" points="{band(0.5)}" fill="url(#bandg)"/>',
-        f'<polyline class="draw" pathLength="1" points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in pts)}" fill="none" '
-        f'stroke="{TXT}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>',
-        f'<g class="late" style="animation-delay:1.9s"><circle cx="{lx:.1f}" cy="{ly:.1f}" r="20" fill="url(#glow)">'
-        f'<animate attributeName="r" values="12;24;12" dur="3s" repeatCount="indefinite"/></circle>'
-        f'<circle cx="{lx:.1f}" cy="{ly:.1f}" r="5.5" fill="{ACC}" stroke="#fff" stroke-width="2"/></g>',
-        text(lx - 10, ymid + 118, "8 years of cut-offs", 12, SUB, 500, "end", ls=0),
-        text(lx + 10, ymid + 118, "next year, 80% band", 12, ACC, 600, ls=0),
-        # stats
-        f'<line x1="48" x2="{W - 48}" y1="310" y2="310" stroke="#000" stroke-opacity=".1"/>',
-        stat(48, 366, "67k", "cut-offs extracted, every one checked by two PDF engines", 210),
-        stat(304, 366, "0.105", "mean error (Z-score) on five held-out years", 210),
-        stat(560, 366, "60 → 59%", "predicted vs. actual admission rate: the odds are honest", 230, accent=True),
-    ]
-    return svg(W, h, "\n".join(body),
-               "Sarungal, live at sarungal.website. Forecasts Sri Lankan university admission cut-offs for every "
-               "course and district with honest odds. 67 thousand cut-offs double-checked, 0.105 Z mean error on "
-               "held-out years, 60 percent predicted vs 59 percent actual.", BASE_CSS, defs)
+# ---------------------------------------------------------------- the page
 
 
-def msi() -> str:
-    h = 560
-    defs, bg = stage(HALF, h, spot=(0.8, 0.45), r=28, sweep_to=300)
-    body = [bg,
-            label(34, 60, "Research  ·  in progress", 13, ACC),
-            metal(34, 104, "Reading the slide", 32),
-            para(34, 138, "Predicting a cancer immunotherapy marker straight from routine pathology slides, "
-                 "with attention that shows where the model looked.", 15, SUB, HALF - 68)]
-    cols, rows, cell, gap = 9, 6, 30, 6
-    gx = (HALF - (cols * cell + (cols - 1) * gap)) / 2
-    gy = 222
-    hot = [(5.8, 2.0, 1.0), (1.8, 4.0, 0.7)]
-    rng = random.Random(11)
-    for r in range(rows):
-        for c in range(cols):
-            if rng.random() < 0.13:
-                continue
-            a = max(wt * math.exp(-((c - hx) ** 2 + (r - hy) ** 2) / 3.0) for hx, hy, wt in hot)
-            x, y = gx + c * (cell + gap), gy + r * (cell + gap)
-            if a > 0.14:
-                lo, hi = 0.12 + 0.35 * a, 0.2 + 0.8 * a
-                delay = (1 - a) * 1.6 + (c + r) * 0.04
-                body.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="8" fill="{ACC}" fill-opacity="{lo:.2f}">'
-                            f'<animate attributeName="fill-opacity" values="{lo:.2f};{hi:.2f};{lo:.2f}" dur="4.2s" '
-                            f'begin="{delay:.2f}s" repeatCount="indefinite"/></rect>')
+def hero(nar):
+    label = f"Dananji Sendanayake. {ROLE}, {PLACE}."
+    if nar:
+        s = fit("DANANJI", MARGIN, 122, 400, fill=PAPER) + fit("SENDANAYAKE", MARGIN, 199, 400, fill=PAPER)
+        s += text(ROLE, MARGIN, 236, 20, "b", PAPER) + text(PLACE, MARGIN, 263, 20, "s", ASH)
+        return svg(480, 592, panel([(2, 2), (478, 2), (478, 272), (2, 302)], s, INK) + panel([(2, 302 + gutter(30, 476)), (478, 272 + gutter(30, 476)), (478, 590), (2, 590)], picture("moonrise.png", 0, 280, 480, 318)), label)
+    s = fit("DANANJI", 40, 169, 556, fill=PAPER) + fit("SENDANAYAKE", 40, 271, 556, fill=PAPER)
+    s += text(ROLE, 40, 325, 25, "b", PAPER) + text(PLACE, 40, 357, 25, "s", ASH)
+    return svg(1200, 404, panel([(2, 2), (706, 2), (606, 402), (2, 402)], s, INK) + panel([(706 + gutter(100, 400), 2), (1198, 2), (1198, 402), (606 + gutter(100, 400), 402)], picture("moonrise.png", 598, 0, 612, 404)), label)
+
+
+def link(label, right):
+    """Two of these sit side by side, so their slanted edges make one gutter."""
+    def draw(nar):
+        w, h, size = (240, 50, 21) if nar else (600, 66, 27)
+        g = gutter(8, h - 4) / 2 - 4
+        pts = [(8 + g, 2), (w - 2, 2), (w - 2, h - 2), (g, h - 2)] if right else [(2, 2), (w - g, 2), (w - 8 - g, h - 2), (2, h - 2)]
+        x = MARGIN + (4 if right else 0)  # its own border slants in a little
+        s = (G(P(LINKEDIN, T["ink"]), transform=f"translate({n(x)} {n(h / 2 - size * .5)}) scale({size / 24:.4f})") if right else P(f"M{x} {n(h / 2 - size * .38)}h{n(size * 1.1)}v{n(size * .78)}h{n(-size * 1.1)}Zl{n(size * .55)} {n(size * .42)}l{n(size * .55)} {n(-size * .42)}", stroke=T["ink"], stroke_width=2.2, stroke_linejoin="round"))
+        s += text(label, x + size * (1.42 if right else 1.52), h / 2 + size * .35, size, "b") + arrow(w - MARGIN - (11 if right else 16), h / 2 + 6)
+        return svg(w, h, panel(pts, s), label)
+    return draw
+
+
+def intro(nar):
+    label = " ".join(ABOUT)
+    if nar:
+        a, _ = para(ABOUT[0], MARGIN, 68, 45, 400, "h", PAPER, 1.06)
+        b, _ = para(ABOUT[1], MARGIN, 230, 20.5, 400, "s", T["ink"], 1.38)
+        return svg(480, 298, panel([(2, 2), (478, 2), (478, 143), (2, 165)], a, PLUM) + panel([(2, 165 + gutter(22, 476)), (478, 143 + gutter(22, 476)), (478, 296), (2, 296)], b), label)
+    a, _ = para(ABOUT[0], MARGIN, 76, 53, 560, "h", PAPER, 1.06)
+    b, _ = para(ABOUT[1], 682, 78, 24, 478, "s", T["ink"], 1.38)
+    return svg(1200, 170, panel([(2, 2), (654 - gutter(40, 166), 2), (614 - gutter(40, 166), 168), (2, 168)], a, PLUM) + panel([(654, 2), (1198, 2), (1198, 168), (614, 168)], b), label)
+
+
+# Spacing shared by every project panel, measured between the visible ink of the text.
+PAD = MARGIN - 4  # text to the inside of the panel border, on every side
+INSET = PAD + 1.75  # the same, to the middle of the border line
+TITLE_GAP, QUESTION_GAP, LINK_GAP = 22, 20, 30  # title to question, question to paragraph, paragraph to link
+LEADING = 1.5  # paragraph line spacing
+SPLIT = 470  # where the wide panels divide: artwork on one side, words on the other
+
+
+def ink(s, size, face) -> tuple[float, float, float]:
+    """Space left of the first letter, height above the baseline and depth below it, from the real outlines."""
+    f = GLYPHS[face]
+    pts = lambda c, i: [v for q in f["g"][c][1] for v in q[1:][i::2]]
+    ys = [v for c in s for v in pts(c, 1)]
+    k = size / f["em"]
+    return min(pts(s[0], 0)) * k, max(ys) * k, -min(ys) * k
+
+
+def fill_lines(s, size, w, face="s") -> list[str]:
+    """Wrap to the full width, easing in a little when that gives a fuller last line. Never leaves a lone last word."""
+    full = wrap(s, size, w, face)
+    tries = [t for t in (wrap(s, size, w * (1 - i / 200), face) for i in range(17)) if len(t) == len(full)]
+    return max(tries, key=lambda t: (" " in t[-1], min(.4, width(t[-1], size, face) / w)))
+
+
+def block(lines, x, top, size, face, colour, lh) -> tuple[str, float]:
+    """Lines whose ink starts at top. Returns the drawing and where its ink ends."""
+    y = top + ink(lines[0], size, face)[1]
+    s = "".join(text(ln, x, y + i * size * lh, size, face, colour) for i, ln in enumerate(lines))
+    return s, y + (len(lines) - 1) * size * lh + ink(lines[-1], size, face)[2]
+
+
+def project(key, art, art_right=False, middle=150, reach=330):
+    """middle and reach: where the drawing grows from, and how much of its height shows, in a taller wide panel."""
+    name, status, question, detail, cta = WORK[key]
+    label = f"{name}. {status}. {question} {detail} {cta}."
+
+    def words(x, right, top, title, q, d, st, link, one_line):
+        w = right - x
+        heads = wrap(name.upper(), title, w - width(status, st, "b") - 14, "h")  # the title shares its first line with the status
+        heads = heads[:1] + ([" ".join(heads[1:])] if heads[1:] else [])
+        base = top + ink(heads[0], title, "h")[1]
+        s = "".join(text(ln, x - ink(ln, title, "h")[0], base + i * title * .92, title, "h") for i, ln in enumerate(heads))
+        s += text(status, right, base, st, "b", T["acc"], "end")
+        y = base + (len(heads) - 1) * title * .92 + TITLE_GAP
+        if one_line:
+            q = min(q, 100 * w / width(question, 100, "b") - .01)
+        a, y = block(balanced(question, q, w, "b"), x, y, q, "b", None, 1.22)
+        b, y = block(fill_lines(detail, d, w), x, y + QUESTION_GAP, d, "s", T["sub"], LEADING)
+        c, end = block([cta], x, y + LINK_GAP, link, "b", T["acc"], 1)
+        return s + a + b + c + arrow(x + width(cta, link, "b") + 9, y + LINK_GAP + ink(cta, link, "b")[1]), end
+
+    def draw(nar):
+        if nar:
+            x, right, drop = 2 + INSET, 478 - INSET, 38
+            title = min(66, 100 * 432 / width(name.upper(), 100, "h"))
+            y0 = 206 + gutter(drop, 476)  # the slanted top border, at its left end
+            top = y0 - drop * (x - 2) / 476 + INSET * math.hypot(drop, 476) / 476
+            s, end = words(x, right, top, title, 23, 20.5, 19.5, 22, False)
+            b = round(end + INSET)
+            return svg(480, b + 2, panel([(2, 2), (478, 2), (478, 206 - drop), (2, 206)], art(nar), MAUVE)
+                       + panel([(2, y0), (478, y0 - drop), (478, b), (2, b)], s), label)
+        title, lean, b, top = 80 if len(name) < 12 else 54, 70, 330, 2 + INSET
+        for _ in range(8):  # the height sets the slant, the slant sets the text width, and that sets the height
+            tall = b - 2
+            clear = INSET * math.hypot(lean, tall) / tall
+            if art_right:
+                near = top + ink(name.upper(), title, "h")[1] - ink(status, 21, "b")[1]  # top of the status label
+                x, right = 2 + INSET, 1200 - SPLIT - 14 + lean * (near - 2) / tall - clear
             else:
-                body.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{cell}" height="{cell}" rx="8" fill="#fff" fill-opacity=".07"/>')
-    body.append(stat(34, 466, "0.998", "AUROC with attention MIL on a synthetic benchmark, vs. 0.64 for mean pooling",
-                     HALF - 68, accent=True, size=34))
-    body.append(text(34, h - 24, "PyTorch  ·  Foundation-model encoders  ·  TCGA", 12, SUB, 500, ls=0))
-    return svg(HALF, h, "\n".join(body),
-               "Reading the slide: predicting microsatellite instability from pathology slides with attention-based "
-               "multiple-instance learning. 0.998 AUROC on a synthetic benchmark versus 0.64 for mean pooling; "
-               "real-slide experiments in progress.", BASE_CSS, defs)
+                x, right = SPLIT + 14 - lean * (top - 2) / tall + clear, 1198 - INSET
+            s, end = words(x, right, top, title, 26, 21.5, 21, 23, True)
+            b = round(end + INSET)
+        g, k = gutter(lean, b - 2), max(1, b / reach)  # taller panels get a larger drawing
+        e = SPLIT + 14
+        if art_right:
+            e = 1200 - e
+            body = panel([(2, 2), (e, 2), (e + lean, b), (2, b)], s) + panel([(e + g, 2), (1198, 2), (1198, b), (e + lean + g, b)], at(art(), 728 - middle * (k - 1), 0, k), MAUVE)
+        else:
+            body = panel([(2, 2), (e - g, 2), (e - lean - g, b), (2, b)], at(art(), -middle * (k - 1), 0, k), MAUVE) + panel([(e, 2), (1198, 2), (1198, b), (e - lean, b)], s)
+        return svg(1200, b + 2, body, label)
+    return draw
 
 
-def tyode() -> str:
-    h = 560
-    defs, bg = stage(HALF, h, spot=(0.2, 0.5), r=28, sweep_to=200)
-    body = [bg,
-            label(34, 60, "Team lead  ·  industry pilot", 13, ACC),
-            metal(34, 104, "Tyode", 32),
-            para(34, 138, "Every tire traced from builder to inspection, so a defect gets a cause, not a guess. "
-                 "Retrofit IoT and AI for tire plants.", 15, SUB, HALF - 68)]
-    steps = ["Builder", "Machine", "Press", "Mold", "Cure", "Inspect"]
-    y, x0, x1 = 362, 52, HALF - 52
-    dx = (x1 - x0) / (len(steps) - 1)
-    dur = 4.0
-    # tire, drawn as a ring with tread ticks, slowly turning
-    tx, ty = HALF / 2, 268
-    ticks = "".join(f'<line x1="{tx + 44 * math.cos(math.radians(a)):.1f}" y1="{ty + 44 * math.sin(math.radians(a)):.1f}" '
-                    f'x2="{tx + 52 * math.cos(math.radians(a)):.1f}" y2="{ty + 52 * math.sin(math.radians(a)):.1f}"/>'
-                    for a in range(0, 360, 15))
-    body += [
-        f'<g><animateTransform attributeName="transform" type="rotate" from="0 {tx} {ty}" to="360 {tx} {ty}" dur="24s" repeatCount="indefinite"/>'
-        f'<circle cx="{tx}" cy="{ty}" r="40" fill="none" stroke="url(#ti)" stroke-width="16"/>'
-        f'<g stroke="#000" stroke-width="2.5">{ticks}</g>'
-        f'<circle cx="{tx}" cy="{ty}" r="22" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.5"/>'
-        f'<rect x="{tx - 9}" y="{ty - 48}" width="18" height="8" rx="2" fill="{ACC}"/></g>',
-        text(tx + 64, ty + 4, "one label,", 12, SUB, 500, ls=0),
-        text(tx + 64, ty + 20, "survives the press", 12, SUB, 500, ls=0),
-        f'<line x1="{x0}" x2="{x1}" y1="{y}" y2="{y}" stroke="#000" stroke-opacity=".18" stroke-width="2"/>',
-    ]
-    for i, s in enumerate(steps):
-        x = x0 + i * dx
-        f = i / (len(steps) - 1) * 0.8
-        kt = f"0;{max(f - 0.001, 0):.3f};{f:.3f};{min(f + 0.15, 0.999):.3f};1" if f > 0 else "0;0.15;0.3;0.5;1"
-        vals = f"#000;#000;{ACC};#000;#000" if f > 0 else f"{ACC};#000;#000;#000;{ACC}"
-        body.append(f'<circle cx="{x:.1f}" cy="{y}" r="8" fill="#000" stroke="{ACC}" stroke-width="2.4">'
-                    f'<animate attributeName="fill" values="{vals}" keyTimes="{kt}" dur="{dur}s" repeatCount="indefinite"/></circle>')
-        body.append(text(x, y + 32, s, 11.5, TXT if i == len(steps) - 1 else SUB, 600 if i == len(steps) - 1 else 500,
-                         "middle", ls=0))
-    body.append(f'<circle cy="{y}" r="4" fill="#fff"><animate attributeName="cx" values="{x0};{x1};{x1}" '
-                f'keyTimes="0;.8;1" dur="{dur}s" repeatCount="indefinite"/>'
-                f'<animate attributeName="opacity" values="1;1;0" keyTimes="0;.8;1" dur="{dur}s" repeatCount="indefinite"/></circle>')
-    body.append(stat(34, 466, "34 machines", "pilot line defined with a manufacturer, after 17 client meetings",
-                     HALF - 68, accent=True, size=34))
-    body.append(text(34, h - 24, "Next.js  ·  NestJS  ·  PostgreSQL  ·  MQTT  ·  ESP32", 12, SUB, 500, ls=0))
-    return svg(HALF, h, "\n".join(body),
-               "Tyode: traceability and defect intelligence for tire manufacturers. Every tire linked to its builder, "
-               "machine, press, mold, cure and inspection. 34-machine pilot line defined with a manufacturer.",
-               BASE_CSS, defs)
+def toolkit(nar):
+    label = "Toolkit. " + " ".join(f"{g}: {i}." for g, i in TOOLKIT)
+    if nar:
+        head = tone(200, 0, 480, 130, lambda x, y: max(0, (x - 260) / 190), MAUVE, 10) + text("TOOLKIT", MARGIN - 1, 82, 66, "h", PAPER)
+        s, y = "", 191
+        for g, items in TOOLKIT:
+            row, end = tools_row(items, MARGIN, y + 31, 20, 400, 31, T["sub"])
+            s += text(g, MARGIN, y, 21, "b") + row
+            y = end + (27 if g == ML_ENDS else 13)
+        y -= 6
+        return svg(480, y + 2, panel([(2, 2), (478, 2), (478, 102), (2, 124)], head, INK) + panel([(2, 124 + gutter(22, 476)), (478, 102 + gutter(22, 476)), (478, y), (2, y)], s), label)
+    s, y = "", 56
+    for g, items in TOOLKIT:
+        row, end = tools_row(items, 508, y, 20, 1200 - MARGIN - 508, 28, T["sub"])
+        s += text(g, 308, y, 21.5, "b") + row
+        y = end + (34 if g == ML_ENDS else 18)
+    b = end - 28 + 4 + PAD + 2  # as far below the last logos as the first ones are from the top
+    size = (b - 2 * MARGIN) / width("TOOLKIT", 1, "h")
+    head = tone(0, 0, 280, b, lambda x, y: .75 * (x - 60 + (y / b) * 74) / 215, MAUVE, 10) + G(text("TOOLKIT", 0, 0, size, "h", PAPER), transform=f"translate({n(MARGIN + size * .69)} {n(b - MARGIN)}) rotate(-90)")
+    g = gutter(74, b - 2)
+    return svg(1200, b + 2, panel([(2, 2), (276 - g, 2), (202 - g, b), (2, b)], head, INK) + panel([(276, 2), (1198, 2), (1198, b), (202, b)], s), label)
 
 
-def labforge() -> str:
-    h = 250
-    defs, bg = stage(W, h, spot=(0.82, 0.5), sweep_to=300)
-    cx, cy, R = 668, 125, 56
-    defs += (f'<radialGradient id="atomA" cx=".35" cy=".3"><stop offset="0" stop-color="{ACC_HI}"/>'
-             f'<stop offset="1" stop-color="#0a4fa8"/></radialGradient>'
-             f'<radialGradient id="atomB" cx=".35" cy=".3"><stop offset="0" stop-color="#ffffff"/>'
-             f'<stop offset="1" stop-color="#6e6e73"/></radialGradient>'
-             f'<radialGradient id="atomH" cx=".35" cy=".3"><stop offset="0" stop-color="#8e8e93"/>'
-             f'<stop offset="1" stop-color="#2c2c2e"/></radialGradient>')
-    atoms = [(cx + R * math.cos(math.radians(90 + 60 * k)), cy + R * math.sin(math.radians(90 + 60 * k))) for k in range(6)]
-    mol = []
-    for k in range(6):
-        (xa, ya), (xb, yb) = atoms[k], atoms[(k + 1) % 6]
-        mol.append(f'<line x1="{xa:.1f}" y1="{ya:.1f}" x2="{xb:.1f}" y2="{yb:.1f}" stroke="#000" stroke-opacity=".5" stroke-width="3"/>')
-    for x, y in atoms:
-        ox, oy = cx + (x - cx) * 1.6, cy + (y - cy) * 1.6
-        mol.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{ox:.1f}" y2="{oy:.1f}" stroke="#000" stroke-opacity=".25" stroke-width="3"/>'
-                   f'<circle cx="{ox:.1f}" cy="{oy:.1f}" r="7" fill="url(#atomH)"/>')
-    for k, (x, y) in enumerate(atoms):
-        mol.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{14 if k % 2 == 0 else 12}" fill="url(#atom{"A" if k % 2 == 0 else "B"})"/>')
-    body = [bg,
-            f'<g><animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" '
-            f'dur="40s" repeatCount="indefinite"/>{"".join(mol)}</g>',
-            label(48, 70, "visionOS  ·  built in 36 hours", 13, ACC),
-            metal(48, 120, "LabForge", 40),
-            para(48, 158, "Chemistry you can walk around. 3D molecules for Apple Vision Pro, 2nd runner-up "
-                 "at the IX'25 National Designathon.", 16, SUB, 440)]
-    return svg(W, h, "\n".join(body),
-               "LabForge: a visionOS app for 3D chemistry, built in 36 hours; 2nd runner-up at the IX'25 National "
-               "Designathon.", BASE_CSS, defs)
+def contact(nar):
+    label = f"Let's talk. {CONTACT} Email {EMAIL}."
+    if nar:
+        s, y = block(fill_lines(CONTACT, 20.5, 400), MARGIN, 329, 20.5, "s", ASH, 1.38)
+        s = fit("LET'S TALK", MARGIN, 306, 316, fill=PAPER) + s + fit(EMAIL, MARGIN, y + 46, 400, "b", PAPER) + box(MARGIN, y + 57, 400, 3, ROSE)
+        return svg(480, y + 98, panel([(2, 2), (478, 2), (478, 172), (2, 200)], picture("moonset-close.png", 0, 0, 480, 202)) + panel([(2, 200 + gutter(28, 476)), (478, 172 + gutter(28, 476)), (478, y + 96), (2, y + 96)], s, INK), label)
+    s = picture("moonset.png", 0, 0, 1200, 272) + fit("LET'S TALK", 40, 112, 406, fill=PAPER)
+    s += text(CONTACT, 40, 153, 21.4, "s", PAPER) + text(EMAIL, 40, 204, 32, "b", PAPER) + box(40, 215, width(EMAIL, 32, "b"), 3, ROSE)
+    return svg(1200, 272, panel([(2, 2), (1198, 2), (1198, 270), (2, 270)], s), label)
 
 
-# ---------------------------------------------------------------- tech, activity, footer
-
-# (group, [(name, icon file in tools/icons or None for a drawn glyph)])
-TECH = [
-    ("Languages", [("Python", "python-original"), ("TypeScript", "typescript-original"), ("JavaScript", "javascript-original"),
-                   ("Java", "java-original"), ("SQL", None)]),
-    ("Machine learning", [("PyTorch", "pytorch-original"), ("scikit-learn", "scikitlearn-original"), ("NumPy", "numpy-original"),
-                          ("pandas", "pandas-original")]),
-    ("Web & backend", [("Next.js", "nextjs-original"), ("NestJS", "nestjs-original"), ("PostgreSQL", "postgresql-original"),
-                       ("PWAs", "pwa")]),
-    ("Hardware & cloud", [("ESP32", "espressif"), ("MQTT", "mqtt"), ("AWS", "amazonwebservices-original-wordmark"),
-                          ("visionOS", "apple-original"), ("Git", "git-original")]),
-]
-# no logos for these, so they stay as chips under the grid
-METHODS = ["Forecasting", "Calibration", "Multiple-instance learning", "Walk-forward validation",
-           "pdfplumber", "PyMuPDF"]
-ICONS = Path(__file__).resolve().parent / "icons"   # Simple Icons (CC0), see icons/SOURCE.md
-DB_GLYPH = ('<g fill="none" stroke="{c}" stroke-width="1.9" stroke-linecap="round">'
-            '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/>'
-            '<path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></g>')
-
-
-BRAND = {  # icon: (light theme, dark theme)
-    "python": ("#3776AB", "#5b9bd5"), "typescript": ("#3178C6", "#4b9cf0"), "javascript": ("#F7DF1E", "#F7DF1E"),
-    "java-cup": ("#5382A1", "#7fb0d6"), None: ("#4169E1", "#7b9cff"),
-    "pytorch": ("#EE4C2C", "#ff6a4d"), "scikitlearn": ("#F7931E", "#F7931E"), "numpy": ("#4D77CF", "#4DABCF"),
-    "pandas": ("#150458", "#e70488"), "nextdotjs": ("#000000", "#ffffff"), "nestjs": ("#E0234E", "#ff4d6d"),
-    "postgresql": ("#4169E1", "#7b9cff"), "pwa": ("#5A0FC8", "#a78bfa"), "espressif": ("#E7352C", "#ff5a4f"),
-    "mqtt": ("#660066", "#d06fd0"), "amazonwebservices": ("#FF9900", "#FF9900"), "apple": ("#000000", "#ffffff"),
-    "git": ("#F05032", "#ff6b4f"),
+SCENES = {
+    "hero": hero, "link-email": link("Email", False), "link-linkedin": link("LinkedIn", True), "intro": intro,
+    "tyode": project("tyode", art_tyode, reach=314), "sarungal": project("sarungal", art_sarungal, art_right=True, middle=272), "msi": project("msi", art_msi),
+    "toolkit": toolkit, "contact": contact,
 }
-
-
-# Java's own cup is Oracle's trademark and isn't in Simple Icons: a plain steaming cup in Java's colours.
-JAVA_GLYPH = ('<g fill="none" stroke="{steam}" stroke-width="1.7" stroke-linecap="round">'
-              '<path d="M9.5 1.8c-1.6 1.4 1.4 2.6-.2 4.6"/><path d="M13.6 2.8c-1.2 1.1 1.1 2-.1 3.6"/></g>'
-              '<path d="M4 9.5h13.2V14a5.6 5.6 0 0 1-5.6 5.6H9.6A5.6 5.6 0 0 1 4 14z" fill="{cup}"/>'
-              '<path d="M17.2 11h1.4a2.6 2.6 0 0 1 0 5.2h-2" fill="none" stroke="{cup}" stroke-width="1.8" stroke-linecap="round"/>'
-              '<path d="M3 22h15" stroke="{cup}" stroke-width="1.8" stroke-linecap="round"/>')
-
-
-def is_dark() -> bool:
-    return T["TXT"] != THEME["light"]["TXT"]
-
-
-def brand(icon: str | None) -> str:
-    return BRAND[icon][1 if is_dark() else 0]
-
-
-COLOR_ICONS = ICONS / "color"   # full-colour originals (Devicon, MIT), see icons/SOURCE.md
-# a few originals are drawn in near-black; on graphite they get their usual on-dark colours
-DARK_SWAP = {
-    "apple-original": [("<svg ", '<svg fill="#ffffff" ')],
-    "pandas-original": [("#130754", "#ffffff")],
-    "amazonwebservices-original-wordmark": [("#252f3e", "#ffffff")],
-    "java-original": [("#0074BD", "#5fb2ff"), ("#EA2D2E", "#ff6b6b")],
-}
-
-
-def color_logo(name: str, x: float, y: float, size: float) -> str:
-    """Embed an original multi-colour logo as a data URI, so its own ids and gradients stay isolated."""
-    src = (COLOR_ICONS / f"{name}.svg").read_text(encoding="utf-8")
-    if is_dark():
-        for a, b in DARK_SWAP.get(name, []):
-            src = src.replace(a, b, 1 if a == "<svg " else -1)
-    data = base64.b64encode(src.encode()).decode()
-    return (f'<image x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" '
-            f'href="data:image/svg+xml;base64,{data}"/>')
-
-
-def logo(name: str | None, x: float, y: float, size: float, color: str) -> str:
-    """A brand icon placed with its top-left at (x, y): the full-colour original when there is one,
-    otherwise a 24x24 Simple Icons path in the brand colour."""
-    if name and (COLOR_ICONS / f"{name}.svg").exists():
-        return color_logo(name, x, y, size)
-    k = size / 24
-    if name is None:
-        inner = DB_GLYPH.format(c=color)
-    elif name == "java-cup":
-        inner = JAVA_GLYPH.format(cup=color, steam="#ED8B00" if T["STAGE"] == THEME["light"]["STAGE"] else "#f5a623")
-    else:
-        src = (ICONS / f"{name}.svg").read_text(encoding="utf-8")
-        d = src.split('<path d="', 1)[1].split('"', 1)[0]
-        inner = f'<path d="{d}" fill="{color}"/>'
-    return f'<g transform="translate({x:.1f} {y:.1f}) scale({k:.4f})">{inner}</g>'
-
-
-def technologies() -> str:
-    x0, tile, gap = 236, 92, 10
-    y = 148
-    rows, n = [], 0
-    for gi, (group, items) in enumerate(TECH):
-        if gi:
-            rows.append(f'<line x1="48" x2="{W - 48}" y1="{y - 16}" y2="{y - 16}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
-        rows.append(text(48, y + tile / 2 + 5, group, 15, TXT, 600, ls=0))
-        for i, (name, icon) in enumerate(items):
-            x = x0 + i * (tile + gap)
-            n += 1
-            rows.append(
-                f'<g class="late" style="animation-delay:{0.2 + n * 0.05:.2f}s">'
-                f'<rect x="{x}" y="{y}" width="{tile}" height="{tile}" rx="20" fill="url(#tileg)" '
-                f'stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>'
-                + logo(icon, x + tile / 2 - 16, y + 15, 32, brand(icon) if icon in BRAND else "")
-                + text(x + tile / 2, y + tile - 15, name, 12, T["ink2"], 500, "middle", ls=0)
-                + "</g>")
-        y += tile + 32
-    # methods and data tools: no logos, so plain chips
-    rows.append(f'<line x1="48" x2="{W - 48}" y1="{y - 16}" y2="{y - 16}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
-    rows.append(text(48, y + 22, "Methods & data", 15, TXT, 600, ls=0))
-    x, ch = x0, 34
-    for it in METHODS:
-        w = measure(it, 13.5) + 30
-        if x + w > W - 48:
-            x, y = x0, y + ch + 10
-        rows.append(f'<rect x="{x:.1f}" y="{y}" width="{w:.1f}" height="{ch}" rx="{ch / 2}" '
-                    f'fill="{T["chip"][0]}" fill-opacity="{T["chip"][1]}" stroke="{T["line"][0]}" stroke-opacity="{T["line"][1]}"/>')
-        rows.append(text(x + 15, y + 22, it, 13.5, TXT, 500, ls=0))
-        x += w + 8
-    h = y + ch + 44
-    defs, bg = stage(W, h, spot=(0.95, 0.0), sweep_to=420)
-    defs += (f'<linearGradient id="tileg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][1]}"/>'
-             f'<stop offset="1" stop-color="{T["tile"][0]}" stop-opacity="{T["tile"][2]}"/></linearGradient>')
-    body = [bg, metal(48, 78, "The toolkit.", 36),
-            text(48, 108, "What I use day to day.", 16, SUB)] + rows
-    lbl = ("Core technologies. " + ". ".join(f"{g}: {', '.join(n for n, _ in i)}" for g, i in TECH)
-           + ". Methods and data: " + ", ".join(METHODS) + ".")
-    return svg(W, h, "\n".join(body), lbl, BASE_CSS, defs)
-
-
-def activity(weeks: list[tuple[dt.date, int]], total: int, today: dt.date) -> str:
-    h = 320
-    defs, bg = stage(W, h, spot=(0.95, 0.9), sweep_to=380)
-    L, R, T, B = 48, 48, 140, 46
-    pw, ph = W - L - R, h - T - B
-    top = max(max(c for _, c in weeks), 1)
-    slot = pw / len(weeks)
-    bw = slot * 0.6
-    defs += (f'<linearGradient id="bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/>'
-             f'<stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>'
-             f'<linearGradient id="barA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ACC_HI}"/>'
-             f'<stop offset="1" stop-color="{ACC}"/></linearGradient>')
-    body = [bg, metal(48, 78, "Shipping, weekly.", 36),
-            text(48, 108, f"GitHub contributions, last {len(weeks)} weeks. Updated {today:%d %b %Y}.", 15, SUB),
-            text(W - 48, 80, f"{total:,}", 40, ACC, 700, "end"),
-            text(W - 48, 108, "contributions this year", 15, SUB, 400, "end")]
-    prev = None
-    for i, (start, c) in enumerate(weeks):
-        x = L + i * slot + (slot - bw) / 2
-        bh = max(c / top * ph, 3)
-        last = i == len(weeks) - 1
-        body.append(f'<rect class="grow" style="animation-delay:{i * 0.035:.2f}s" x="{x:.1f}" y="{T + ph - bh:.1f}" '
-                    f'width="{bw:.1f}" height="{bh:.1f}" rx="{min(bw / 2, 4):.1f}" fill="url(#{"barA" if last else "bar"})">'
-                    f"<title>Week of {start:%d %b}: {c}</title></rect>")
-        if start.month != prev:
-            body.append(text(x + bw / 2, h - 18, f"{start:%b}", 12, SUB, 500, "middle", ls=0))
-            prev = start.month
-    css = BASE_CSS + (".grow{transform-box:fill-box;transform-origin:bottom;"
-                      "animation:grow .9s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleY(0)}}")
-    return svg(W, h, "\n".join(body), f"{total} GitHub contributions in the past year; weekly bars for the last "
-               f"{len(weeks)} weeks.", css, defs)
-
-
-FOOTER_LINE = "A product, a research idea, or a problem worth losing sleep over."
-
-
-EMAIL = "dananjisendanayake@gmail.com"
-REACH_LINES = ("Messy data, noisy sensors, or a model that breaks in the wild.",
-               "I'm always up for that conversation.")
-REACH_LINE = " ".join(REACH_LINES)
-
-
-def footer() -> str:
-    """Reach out: one line, and the address itself as the button."""
-    h = 326
-    defs, bg = stage(W, h, spot=(0.5, 1.1), sweep_to=W)
-    bw = measure(EMAIL, 16) + 96
-    body = [bg,
-            metal(W / 2, 132, "Let's talk.", 58, anchor="middle"),
-            *[text(W / 2, 172 + i * 24, ln, 17, SUB, 400, "middle", ls=0)
-              for i, ln in enumerate(REACH_LINES)],
-            f'<rect x="{W / 2 - bw / 2:.1f}" y="230" width="{bw:.1f}" height="50" rx="25" fill="{T["btn"]}"/>',
-            text(W / 2 - 12, 261, EMAIL, 16, T["btn_text"], 600, "middle", ls=0),
-            f'<path d="M{W / 2 + bw / 2 - 30:.1f} 250l5 5-5 5" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>']
-    return svg(W, h, "\n".join(body), f"Let's talk. {REACH_LINE} Email {EMAIL}.", BASE_CSS, defs, gap=0)
-
-
-# ---------------------------------------------------------------- project links
-
-LINKS = {  # name: (eyebrow, headline line 1, headline line 2, one line, link text)
-    "tyode": ("TYODE  ·  LIVE", "Every tyre, traced.", "Every defect, explained.",
-              "Retrofit IoT and AI for tyre factories.", "tyode.com"),
-    "sarungal": ("SARUNGAL  ·  LIVE", "Know where your", "Z-score can take you.",
-                 "Admission odds for every state university course.", "Visit the website"),
-}
-
-
-def link_card(name: str) -> str:
-    """Half-width card that is one big link: eyebrow, two-line headline, a line, and the link itself."""
-    eyebrow, l1, l2, line, cta = LINKS[name]
-    w, h = HALF, 214
-    defs, bg = stage(w, h, spot=(0.95, 0.0), r=24, sweep_to=w)
-    cw = measure(cta, 15) + 52
-    body = [bg,
-            text(32, 46, eyebrow, 11, ACC, 700, ls=1.4),
-            metal(32, 86, l1, 25),
-            text(32, 118, l2, 25, "url(#pg)", 700),
-            text(32, 148, line, 13.5, SUB, 400, ls=0),
-            f'<rect x="32" y="166" width="{cw:.1f}" height="32" rx="16" fill="{T["btn"]}"/>',
-            text(48, 187, cta, 14, T["btn_text"], 600, ls=0),
-            # an up-right arrow
-            f'<path d="M{32 + cw - 26:.1f} 188l8-8m-6 0h6v6" fill="none" stroke="{T["btn_text"]}" stroke-width="1.8" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>']
-    return svg(w, h, "\n".join(body), f"{eyebrow.title()}. {l1} {l2} {line} {cta}.", BASE_CSS, defs, gap=0)
-
-
-# ---------------------------------------------------------------- data
-
-QUERY = """query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{
-totalContributions weeks{contributionDays{date contributionCount}}}}}}"""
-
-
-def fetch_calendar(token: str) -> dict:
-    req = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=json.dumps({"query": QUERY, "variables": {"login": USER}}).encode(),
-        headers={"Authorization": f"bearer {token}", "User-Agent": "profile-readme-builder"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        payload = json.load(resp)
-    if "errors" in payload:
-        sys.exit(f"GraphQL error: {payload['errors']}")
-    return payload["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-
-
-def sample_calendar() -> dict:
-    rng = random.Random(7)
-    start = dt.date.today() - dt.timedelta(weeks=52)
-    start -= dt.timedelta(days=(start.weekday() + 1) % 7)
-    weeks = [{"contributionDays": [
-        {"date": (start + dt.timedelta(days=7 * w + d)).isoformat(),
-         "contributionCount": rng.choice([0, 0, 1, 2, 3, 5, 8])} for d in range(7)]} for w in range(53)]
-    return {"totalContributions": sum(d["contributionCount"] for w in weeks for d in w["contributionDays"]),
-            "weeks": weeks}
-
-
-def weekly(cal: dict, n: int = 26) -> list[tuple[dt.date, int]]:
-    return [(dt.date.fromisoformat(w["contributionDays"][0]["date"]),
-             sum(d["contributionCount"] for d in w["contributionDays"])) for w in cal["weeks"][-n:]]
-
-
-# ---------------------------------------------------------------- main
-
-def write(dir_: Path, name: str, content: str, themes=("light", "dark")) -> None:
-    """Cards are identical in both themes; still written as a pair so README markup stays uniform."""
-    for theme in themes:
-        path = dir_ / f"{name}-{theme}.svg"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content if isinstance(content, str) else content(theme), encoding="utf-8")
-
-
-def themed(draw):
-    """Wrap a card so write() renders it once per GitHub theme."""
-    def per_theme(theme: str) -> str:
-        use(theme)
-        return draw()
-    return per_theme
-
-
-def bold(draw):
-    """Every card: black with a lavender glow, the same in both GitHub themes."""
-    def per_theme(theme: str) -> str:
-        use("bold")
-        return draw()
-    return per_theme
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--sample", type=Path, metavar="DIR",
-                    help="write an activity card from fake data into DIR (for local previews only)")
-    args = ap.parse_args()
-
-    write(ASSETS, "hero", bold(hero))
-    write(ASSETS, "work", lambda th: section("Selected work.", "Built, shipped, and measured.", th))
-    write(ASSETS, "projects/sarungal", themed(sarungal))
-    write(ASSETS, "projects/msi", themed(msi))
-    write(ASSETS, "projects/tyode", themed(tyode))
-    write(ASSETS, "projects/labforge", themed(labforge))
-    write(ASSETS, "links/tyode", bold(lambda: link_card("tyode")))
-    write(ASSETS, "links/sarungal", bold(lambda: link_card("sarungal")))
-    write(ASSETS, "tech", bold(technologies))
-    write(ASSETS, "footer", bold(footer))
-    write(ASSETS, "buttons/email", lambda th: button("Email", th, primary=True, w=112))
-    write(ASSETS, "buttons/linkedin", lambda th: button("LinkedIn", th, w=112))
-    write(ASSETS, "buttons/sarungal", lambda th: button("Try Sarungal", th, w=140))
-    print(f"wrote static assets to {ASSETS}")
-
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        cal, out = fetch_calendar(token), ASSETS
-    elif args.sample:
-        cal, out = sample_calendar(), args.sample
-    else:
-        print("GITHUB_TOKEN not set: activity card not rebuilt")
-        return
-    write(out, "activity", themed(lambda: activity(weekly(cal), cal["totalContributions"], dt.date.today())))
-    print(f"wrote activity card to {out}")
+    ASSETS.mkdir(exist_ok=True)
+    for theme, colours in THEMES.items():
+        T.update(colours, theme=theme)
+        for name, draw in SCENES.items():
+            for nar in (False, True):
+                (ASSETS / f"{name}-{theme}{'-narrow' if nar else ''}.svg").write_text(draw(nar), encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":
